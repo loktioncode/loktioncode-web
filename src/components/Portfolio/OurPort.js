@@ -83,6 +83,57 @@ const projects = [
       { src: u("photo-1532938911079-1b06ac7ceec7"), alt: "Rural healthcare clinic setting" },
     ],
   },
+  {
+    id: "mutemo-ai",
+    category: "LegalTech · AI Assistant · Education",
+    categoryColor: "#0f766e",
+    title: "Mutemo AI",
+    description:
+      "Mutemo AI is a legal intelligence assistant built for legal professionals and law students. It helps users navigate legal concepts faster, extract key points from legal materials, and get contextual guidance while researching or preparing legal work.",
+    tags: [
+      { label: "Legal AI",           bg: "#ecfeff", color: "#155e75", border: "#a5f3fc" },
+      { label: "Law research",       bg: "#eff6ff", color: "#1e40af", border: "#bfdbfe" },
+      { label: "Knowledge assistant",bg: "#f0fdfa", color: "#115e59", border: "#99f6e4" },
+      { label: "Student support",    bg: "#faf5ff", color: "#6d28d9", border: "#ddd6fe" },
+      { label: "Professional tools", bg: "#f8fafc", color: "#334155", border: "#cbd5e1" },
+    ],
+    link: "https://rol.loktioncode.org/",
+    linkLabel: "Visit Mutemo AI",
+    accentColor: "#0f766e",
+    imgBg: "#042f2e",
+    tint: "rgba(4,47,46,0.2)",
+    reverse: true,
+    images: [
+      { src: u("photo-1450101499163-c8848c66ca85"), alt: "Law books and legal documents", span: "span2" },
+      { src: u("photo-1589994965851-a8f479c573a9"), alt: "Law student studying with laptop" },
+      { src: u("photo-1521790797524-b2497295b8a0"), alt: "Legal professional in office" },
+    ],
+  },
+  {
+    id: "bantu-pay",
+    category: "FinTech · DeFi · Youth Finance",
+    categoryColor: "#0ea5e9",
+    title: "Bantu Pay",
+    description:
+      "Bantu Pay is a decentralized smart savings and loans app designed for young people. It enables low-cost digital finance, helps users grow stable savings, and supports accessible lending flows through secure, transparent blockchain-powered infrastructure.",
+    tags: [
+      { label: "Smart savings",      bg: "#f0f9ff", color: "#0c4a6e", border: "#bae6fd" },
+      { label: "Decentralized loans",bg: "#eff6ff", color: "#1d4ed8", border: "#bfdbfe" },
+      { label: "USDC",               bg: "#ecfeff", color: "#155e75", border: "#a5f3fc" },
+      { label: "Cross-border",       bg: "#ecfdf5", color: "#065f46", border: "#a7f3d0" },
+      { label: "Youth-first",        bg: "#fef9c3", color: "#854d0e", border: "#fde68a" },
+    ],
+    link: "https://bpay.loktioncode.org/",
+    linkLabel: "Visit Bantu Pay",
+    accentColor: "#0ea5e9",
+    imgBg: "#082f49",
+    tint: "rgba(8,47,73,0.2)",
+    images: [
+      { src: u("photo-1559526324-593bc073d938"), alt: "Mobile digital payments interface", span: "span2" },
+      { src: u("photo-1563013544-824ae1b704d3"), alt: "Online payment and banking concept" },
+      { src: u("photo-1579621970590-9d624316904b"), alt: "Young person using mobile finance app" },
+    ],
+  },
 ];
 
 /* ─── Styled components ─────────────────────────────────── */

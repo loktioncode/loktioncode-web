@@ -44,7 +44,7 @@ const Panel = styled.article`
     min-height: min(72vh, 640px);
   }
   /* Panels stack like cards, only where a whole panel fits on screen. */
-  @media (min-width: 992px) and (min-height: 720px) {
+  @media (min-width: 992px) and (min-height: 780px) {
     position: sticky;
     top: ${(p) => 96 + p.$index * 28}px;
   }

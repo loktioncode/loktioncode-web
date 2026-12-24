@@ -322,6 +322,8 @@ function LetterBox() {
       floors[1].style.opacity = 1;
       const perRow = H / rows.length;
       const scale = Math.min(W / rowWidth(rows[0]), (perRow - 40) / 100);
+      /* The blocks in the sections below are these same letters, so they share this size. */
+      document.documentElement.style.setProperty("--pit-block", `${100 * scale}px`);
 
       engine = Engine.create({ enableSleeping: true });
       engine.gravity.y = 1.4;

@@ -45,7 +45,7 @@ body {
 html {
   scroll-behavior: smooth;
   --contact-bar: 0px;
-  --pit-block: 72px; /* the blocks that fall into sections (Home/BlockPit.js) */
+  --pit-block: 72px; /* until the hero sets it to the size of its letters (Home/LetterBox.js) */
 }
 /* Phones: room for the fixed chat / email bar (see components/ContactBar.js) */
 @media (max-width: 768px) {

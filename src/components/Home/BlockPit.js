@@ -292,7 +292,7 @@ function BlockPit({ letters, stay, className, apart = false }) {
         item.held = 0;
         item.body = item.round
           ? Bodies.circle(x, top, item.w / 2, options)
-          : Bodies.rectangle(x, top, item.w, size, { ...options, chamfer: { radius: 3 } });
+          : Bodies.rectangle(x, top, item.w, size, { ...options, chamfer: { radius: size * 0.04 } });
         if (!side) Body.setAngularVelocity(item.body, rand(-0.06, 0.06));
         item.el.style.visibility = "visible";
       });

@@ -2,16 +2,18 @@
   "name": "loktion",
   "version": "0.1.0",
   "private": true,
-  "homepage":"https://www.loktioncode.org/",
+  "homepage": "https://www.loktioncode.org/",
   "dependencies": {
     "@emotion/react": "^11.11.1",
     "@emotion/styled": "^11.11.0",
+    "@fontsource/pixelify-sans": "^5.3.1",
     "@mui/material": "^5.13.6",
     "@reduxjs/toolkit": "^1.9.5",
     "@testing-library/jest-dom": "^5.16.5",
     "@testing-library/react": "^13.4.0",
     "@testing-library/user-event": "^13.5.0",
     "axios": "^1.4.0",
+    "matter-js": "^0.20.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-icons": "^4.10.1",
@@ -22,6 +24,7 @@
     "redux": "^4.2.1",
     "redux-thunk": "^2.4.2",
     "styled-components": "^6.0.0-rc.6",
+    "three": "^0.160.0",
     "web-vitals": "^2.1.4"
   },
   "scripts": {

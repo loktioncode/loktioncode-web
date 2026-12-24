@@ -1,87 +1,84 @@
-import React from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
-import Heading from "../../styled/Heading";
-import Paragraph from "../../styled/Paragraph";
-import { FiArrowUpRight } from "react-icons/fi";
+import { Link } from "react-router-dom";
+import { useScrollProgress } from "../../hooks/scroll";
 
 const Wrapper = styled.section`
-  padding: 5% 20px;
+  padding: clamp(36px, 6vh, 64px) 20px;
   @media (min-width: 992px) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 26px;
-    .about-inner {
-      width: 58%;
-    }
+    padding-left: 40px;
+    padding-right: 40px;
   }
-  @media (min-width: 1200px) {
-    padding: 4% 8%;
+  .statement {
+    font-family: ${(p) => p.theme.fam.bold};
+    font-size: clamp(2rem, 5.6vw, 5.2rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    max-width: none;
   }
-  h2 {
-    margin-bottom: 20px;
-    @media (min-width: 992px) {
-      line-height: 1.2;
-    }
+  .statement span {
+    color: #c9c0cf;
+    transition: color 0.35s;
   }
-  p {
-    margin-bottom: 12px;
+  .lead {
+    font-family: ${(p) => p.theme.fam.medium};
+    font-size: clamp(1.1rem, 1.6vw, 1.35rem);
+    color: ${(p) => p.theme.color.inkMuted};
+    max-width: 32em;
+    margin-top: 20px;
   }
-  a {
-    font-family: ${(props) => props.theme.fam.bold};
-    color: ${(props) => props.theme.color.blue};
-    text-transform: uppercase;
-    font-size: 18px;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    line-height: 1.4;
-    margin-top: 12px;
-    @media (min-width: 768px) {
-      font-size: 22px;
-    }
-    svg {
-      color: ${(props) => props.theme.color.orange};
-    }
-  }
-  .about-visual {
+  .more {
+    display: inline-block;
+    margin-top: 20px;
+    padding: 12px 22px;
     border-radius: 14px;
-    overflow: hidden;
-    border: 1px solid rgba(15, 17, 20, 0.08);
-    img {
-      width: 100%;
-      display: block;
-      height: auto;
-    }
-    @media (min-width: 992px) {
-      width: 40%;
-    }
+    background: ${(p) => p.theme.color.ink};
+    color: #fff;
+    font-family: ${(p) => p.theme.fam.bold};
+  }
+  .more:focus-visible {
+    outline: 3px solid ${(p) => p.theme.color.sky};
+    outline-offset: 2px;
   }
 `;
 
+const INK = "#2e2640";
+/* [text, colour once read] */
+const WORDS = [
+  ...[..."We write the".split(" ")].map((w) => [w, INK]),
+  ["code,", "#0f766e"],
+  ...[..."design the".split(" ")].map((w) => [w, INK]),
+  ["electronics", "#d9468f"],
+  ...[..."and model the".split(" ")].map((w) => [w, INK]),
+  ["enclosure,", "#d9480f"],
+  ...[..."so the finished product works as one.".split(" ")].map((w) => [w, INK]),
+];
+
 function About() {
+  const [read, setRead] = useState(0);
+  const ref = useScrollProgress({
+    mode: "enter",
+    end: 0.95,
+    onProgress: (p) => setRead(Math.round(Math.max(0, (p - 0.3) / 0.7) * WORDS.length)),
+  });
   return (
     <Wrapper id="about">
-      <div className="about-inner">
-        <Heading textColor="#3cb878">
-          From sketch to <span>field-tested</span> systems.
-        </Heading>
-        <Paragraph>
-          LOXIONCODE is an engineering studio focused on integrated products:
-          software that meets metal, radios that stay linked, and models that
-          are trained for your environment  not a generic benchmark.
-        </Paragraph>
-        <Paragraph>
-          Led by Elisha Bere, we work with teams that need proof, not slides:
-          prototypes, pilots, and paths to scale.
-        </Paragraph>
-        <a href="#team">
-          Meet the team <FiArrowUpRight />
-        </a>
-      </div>
-      <div className="about-visual">
-        <img src="/images/hero-tech.svg" alt="" />
-      </div>
+      <p className="statement" ref={ref}>
+        {WORDS.map(([word, color], i) => (
+          <React.Fragment key={i}>
+            <span style={i < read ? { color } : undefined}>{word}</span>{" "}
+          </React.Fragment>
+        ))}
+      </p>
+      <p className="lead">
+        LOXIONCODE is led by Elisha Bere, a software and IoT engineer who takes
+        products from first idea to finished device. Elisha leads every build
+        across the app, the electronics and the 3D-designed case, so you deal
+        with one team from prototype to launch.
+      </p>
+      <Link className="more" to="/about">
+        More about us
+      </Link>
     </Wrapper>
   );
 }

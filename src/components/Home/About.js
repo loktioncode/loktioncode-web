@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import styled from "styled-components";
-import BlockPit, { PIT_ROOM } from "./BlockPit";
+import BlockPit, { PIT_MEDIA, PIT_ROOM } from "./BlockPit";
 import { BLOCK_PLAN } from "../../constants/blockPlan";
 import { Link } from "react-router-dom";
 import { useScrollProgress } from "../../hooks/scroll";
@@ -13,7 +13,7 @@ const Wrapper = styled.section`
     padding-left: 40px;
     padding-right: 40px;
   }
-  padding-bottom: calc(${PIT_ROOM} + 12px);
+  ${PIT_MEDIA} { padding-bottom: calc(${PIT_ROOM} + 12px); }
   .statement {
     font-family: ${(p) => p.theme.fam.bold};
     font-size: clamp(2rem, 5.6vw, 5.2rem);

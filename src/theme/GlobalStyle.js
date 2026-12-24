@@ -47,9 +47,6 @@ html {
   --contact-bar: 0px;
   --pit-block: 72px; /* the blocks that fall into sections (Home/BlockPit.js) */
 }
-@media (max-width: 679px) {
-  html { --pit-block: 54px; }
-}
 /* Phones: room for the fixed chat / email bar (see components/ContactBar.js) */
 @media (max-width: 768px) {
   html { --contact-bar: 68px; }

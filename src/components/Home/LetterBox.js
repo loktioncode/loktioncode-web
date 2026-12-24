@@ -1,15 +1,17 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import Matter from "matter-js";
 import { BLOCK_LETTERS, LETTER_GAP } from "../../constants/blockLetters";
 import { useReducedMotion } from "../../hooks/scroll";
 import { whenUncovered } from "../../hooks/pageCover";
-import { askForMotion, onPhoneMotion } from "../../hooks/phoneMotion";
+import { askForMotion, motionNeedsYes, onPhoneMotion } from "../../hooks/phoneMotion";
 
 const { Bodies, Body, Composite, Engine, Sleeping } = Matter;
 const STEP = 1000 / 60;
 const REST_MS = 2200; // how long thrown letters lie around before going home
 const HOME_MS = 800;
+const TILTED_MS = 6000; // they stay on the low side longer while the phone is tilted
+const LEVEL = 0.12; // smaller tilts are just a hand holding a phone
 const RELEASE_STEPS = 9; // phones: steps between one letter falling and the next
 const FONT_WAIT_MS = 1500;
 const STAYS = [0, 2]; // L and X stay, the rest fall on as the visitor scrolls
@@ -55,6 +57,24 @@ const Box = styled.div`
       overflow: visible;
     }
   }
+`;
+
+const TiltButton = styled.button`
+  display: none;
+  @media (max-width: 679px) { display: block; }
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  margin: 14px 0 6px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 99px;
+  background: ${(p) => p.theme.color.ink};
+  color: #fff;
+  font-family: ${(p) => p.theme.fam.bold};
+  font-size: 15px;
+  line-height: 1.2;
+  cursor: pointer;
 `;
 
 const rowWidth = (row) =>
@@ -223,7 +243,8 @@ function LetterBox() {
       goHome(HOME_MS + 4200);
     };
     const onScroll = () => {
-      if (reduced) return;
+      /* Phones have no falls into the sections, so there the name stays whole. */
+      if (reduced || window.innerWidth <= 768) return;
       if (!away && window.scrollY > LEAVE_AT) leave();
       else if (away && window.scrollY < RETURN_AT) comeBack();
     };
@@ -360,7 +381,7 @@ function LetterBox() {
     const stopMotion = onPhoneMotion(({ gravity, shake }) => {
       if (!stacked || reduced || waiting || !visible || grab) return;
       if (gravity) {
-        const x = gravity.x * 1.8;
+        const x = Math.abs(gravity.x) < LEVEL ? 0 : gravity.x * 3;
         if (Math.abs(x - engine.gravity.x) < 0.25) return;
         engine.gravity.x = x;
       }
@@ -369,12 +390,19 @@ function LetterBox() {
       homing = null;
       letters.forEach(({ body }) => {
         Sleeping.set(body, false);
+        /* Tilted, they slide freely; standing, they grip the shelf. */
+        body.friction = engine.gravity.x ? 0.02 : 0.8;
+        if (gravity && engine.gravity.x) {
+          /* A little hop, so a full row can tumble towards the low side. */
+          Body.setVelocity(body, { x: engine.gravity.x * 2.5, y: -2 - Math.random() * 4 });
+          Body.setAngularVelocity(body, engine.gravity.x * 0.03);
+        }
         if (!shake) return;
         const push = (v, a) => Math.max(-14, Math.min(14, v + a * (0.2 + Math.random() * 0.25)));
         Body.setVelocity(body, { x: push(body.velocity.x, shake.x), y: push(body.velocity.y, shake.y) });
       });
       wake();
-      goHome(REST_MS);
+      goHome(engine.gravity.x ? TILTED_MS : REST_MS);
     });
 
     const stop = () => {
@@ -413,7 +441,21 @@ function LetterBox() {
     };
   }, [reduced]);
 
+  /* iPhones: without this nobody would know the letters can move with the phone. */
+  const [offer, setOffer] = useState(motionNeedsYes);
+  useEffect(() => {
+    const asked = () => setOffer(false);
+    window.addEventListener("motion-asked", asked);
+    return () => window.removeEventListener("motion-asked", asked);
+  }, []);
+
   return (
+    <>
+    {offer && !reduced && (
+      <TiltButton type="button" onClick={askForMotion}>
+        Tap, then tilt or shake your phone
+      </TiltButton>
+    )}
     <Box ref={boxRef}>
       <div className="floor" />
       <div className="floor" />
@@ -423,6 +465,7 @@ function LetterBox() {
         </div>
       ))}
     </Box>
+    </>
   );
 }
 

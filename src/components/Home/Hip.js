@@ -1,6 +1,6 @@
 import React from "react";
 import styled from "styled-components";
-import BlockPit, { PIT_ROOM } from "./BlockPit";
+import BlockPit, { PIT_MEDIA, PIT_ROOM } from "./BlockPit";
 import { BLOCK_PLAN } from "../../constants/blockPlan";
 import { useScrollProgress } from "../../hooks/scroll";
 import { usePauseOffscreen } from "../../hooks/offscreen";
@@ -35,7 +35,7 @@ const Panel = styled.article`
   /* Blocks land at the bottom of the card. */
   position: relative;
   z-index: 0;
-  padding-bottom: calc(${PIT_ROOM} + 12px);
+  ${PIT_MEDIA} { padding-bottom: calc(${PIT_ROOM} + 12px); }
   @media (min-width: 992px) {
     grid-template-columns: 1fr 1fr;
     align-items: center;

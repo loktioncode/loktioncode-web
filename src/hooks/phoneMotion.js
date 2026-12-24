@@ -24,9 +24,25 @@ const onTilt = (e) => {
   });
 };
 
+/* Phones without a gyroscope only report their acceleration with gravity mixed in.
+   The slow part of it is gravity, the quick part is the hand. (iPhones all have one.) */
+let slow = null;
+const withoutGyroscope = (g) => {
+  if (!g || g.x === null) return null;
+  slow = slow
+    ? { x: slow.x + (g.x - slow.x) * 0.1, y: slow.y + (g.y - slow.y) * 0.1 }
+    : { x: g.x, y: g.y };
+  if (!heard) {
+    const part = (v) => Math.max(-1, Math.min(1, v / 9.8));
+    send({ gravity: { x: part(-slow.x), y: Math.max(0.35, part(slow.y)) } });
+  }
+  return { x: g.x - slow.x, y: g.y - slow.y };
+};
+
 const onMove = (e) => {
-  const a = e.acceleration;
-  if (!a || a.x === null || Math.hypot(a.x, a.y) < SHAKE) return;
+  const own = e.acceleration;
+  const a = own && own.x !== null ? own : withoutGyroscope(e.accelerationIncludingGravity);
+  if (!a || Math.hypot(a.x, a.y) < SHAKE) return;
   /* iPhones report these axes the other way round from other phones. */
   const up = e.accelerationIncludingGravity?.y || 0;
   const sign = up * Math.sin(rad(beta)) < 0 ? -1 : 1;
@@ -53,11 +69,16 @@ export function onPhoneMotion(listener) {
   };
 }
 
+/** True on iPhones and iPads, in every browser: they share motion only after a yes. */
+export const motionNeedsYes = () =>
+  handheld() && typeof window.DeviceOrientationEvent?.requestPermission === "function";
+
 /** iPhones stay silent until the visitor agrees. Call from a tap; asks once per visit. */
 export function askForMotion() {
   const ask = window.DeviceOrientationEvent?.requestPermission;
   if (asked || heard || !handheld() || typeof ask !== "function") return;
   asked = true;
+  window.dispatchEvent(new Event("motion-asked"));
   ask
     .call(window.DeviceOrientationEvent)
     .then((answer) => {

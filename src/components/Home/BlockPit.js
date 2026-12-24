@@ -12,11 +12,15 @@ const HEADER = 72;
 const MOVE_ON = 0.3; // the group leaves once its floor is this far up the screen
 const RETURN_AT = 8; // back at the top of the page, everything starts over
 
+/** Wide screens only: on phones the whole name stays in the hero. */
+export const PIT_MEDIA = "@media (min-width: 769px)";
 /** Clear space a section leaves at its floor, so blocks never lie behind its words. */
 export const PIT_ROOM = "calc(var(--pit-block) + 20px)"; // block height: see theme/GlobalStyle.js
 
 /* Behind the section's content. The section needs position: relative and z-index: 0. */
 const Pit = styled.div`
+  display: none;
+  ${PIT_MEDIA} { display: block; }
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -393,9 +397,8 @@ function BlockPit({ letters, stay, className, apart = false }) {
       run();
     });
     seen.observe(pit);
-    /* The group falls once its floor is on screen, clear of the contact bar. */
+    /* The group falls once its floor is on screen. */
     const landing = new IntersectionObserver(([entry]) => entry.isIntersecting && drop(), {
-      rootMargin: `0px 0px -${window.innerWidth <= 768 ? 100 : 0}px 0px`,
       threshold: 0.5,
     });
     landing.observe(pit.querySelector(".floor"));

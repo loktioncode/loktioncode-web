@@ -44,6 +44,12 @@ body {
 
 html {
   scroll-behavior: smooth;
+  --contact-bar: 0px;
+}
+/* Phones: room for the fixed chat / email bar (see components/ContactBar.js) */
+@media (max-width: 768px) {
+  html { --contact-bar: 68px; }
+  body { padding-bottom: calc(var(--contact-bar) + env(safe-area-inset-bottom, 0px)); }
 }
 
 main {
@@ -57,6 +63,11 @@ section[id] {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Entrances wait until the page-change blocks lift (see components/PageTransition.js) */
+.page-covered main * {
+  animation-play-state: paused !important;
 }
 
 ol, ul {

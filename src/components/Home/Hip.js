@@ -1,5 +1,6 @@
 import React from "react";
 import styled from "styled-components";
+import BlockPit, { PIT_MEDIA, PIT_ROOM } from "./BlockPit";
 import { useScrollProgress } from "../../hooks/scroll";
 
 const Wrapper = styled.section`
@@ -8,13 +9,19 @@ const Wrapper = styled.section`
     padding-left: 40px;
     padding-right: 40px;
   }
-  > h2 {
+  /* The blocks land on top of the first panel. */
+  .head {
+    position: relative;
+    z-index: 0;
+    ${PIT_MEDIA} { padding-bottom: ${PIT_ROOM - 28}px; }
+  }
+  h2 {
     font-family: ${(p) => p.theme.fam.bold};
     font-size: clamp(2.2rem, 5.4vw, 5rem);
     line-height: 1;
     letter-spacing: -0.02em;
     max-width: 14em;
-    margin-bottom: clamp(28px, 5vh, 56px);
+    padding-bottom: clamp(28px, 5vh, 56px);
     text-wrap: balance;
   }
 `;
@@ -294,7 +301,10 @@ function Service({ heading, text, points, bg, Art, index }) {
 function Hip() {
   return (
     <Wrapper id="services">
-      <h2>Software and smart devices, from one team.</h2>
+      <div className="head">
+        <BlockPit letters={[4, 5]} />
+        <h2>Software and smart devices, from one team.</h2>
+      </div>
       {services.map((s, i) => (
         <Service key={s.heading} index={i} {...s} />
       ))}

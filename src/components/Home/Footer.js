@@ -8,6 +8,10 @@ import { COMPANY } from "../../constants/company";
 
 const Wrapper = styled.footer`
   padding: 4% 20px 6%;
+  @media (max-width: 991px) {
+    text-align: center;
+    .left > div, .right > * { justify-content: center; }
+  }
   @media (min-width: 992px) {
     display: flex;
     justify-content: space-between;
@@ -52,7 +56,10 @@ const Wrapper = styled.footer`
   .tagline {
     font-style: italic;
     font-family: ${(p) => p.theme.fam.bold};
-    font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+    /* Always one line: sized to fit the narrowest phones. */
+    white-space: nowrap;
+    font-size: clamp(0.9rem, 5.1vw, 1.6rem);
+    @media (min-width: 992px) { font-size: clamp(1.6rem, 2.6vw, 2rem); }
     line-height: 1.1;
     color: ${(p) => p.theme.color.ink};
   }
@@ -71,9 +78,9 @@ function Footer() {
     <FooterLetters />
     <Wrapper id="contact">
       <div className="left">
-        <p className="tagline">Teamwork makes the dream work</p>
+        <p className="tagline">“Teamwork makes the dream work”</p>
         <Paragraph>
-          Software engineering and IoT, from prototype to production.
+          From prototype to production.
         </Paragraph>
         <ContactButtons />
         <p className="copy-lap">

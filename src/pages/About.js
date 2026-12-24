@@ -163,7 +163,6 @@ function About() {
   useEffect(() => {
     const title = document.title;
     document.title = "About us | LOXIONCODE";
-    window.scrollTo(0, 0);
     return () => {
       document.title = title;
     };

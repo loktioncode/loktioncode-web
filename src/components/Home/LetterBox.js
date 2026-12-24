@@ -3,11 +3,28 @@ import styled from "styled-components";
 import Matter from "matter-js";
 import { BLOCK_LETTERS, LETTER_GAP } from "../../constants/blockLetters";
 import { useReducedMotion } from "../../hooks/scroll";
+import { whenUncovered } from "../../hooks/pageCover";
+import { askForMotion, onPhoneMotion } from "../../hooks/phoneMotion";
 
 const { Bodies, Body, Composite, Engine, Sleeping } = Matter;
 const STEP = 1000 / 60;
 const REST_MS = 2200; // how long thrown letters lie around before going home
 const HOME_MS = 800;
+const RELEASE_STEPS = 9; // phones: steps between one letter falling and the next
+const FONT_WAIT_MS = 1500;
+const STAYS = [0, 2]; // phones: L and X stay, the rest fall on as the visitor scrolls
+const LEAVE_AT = 60; // px scrolled
+const RETURN_AT = 8;
+
+/** Resolves once the first text has its real font, or after a short wait. */
+const pageSettled = () =>
+  new Promise((resolve) => {
+    setTimeout(resolve, FONT_WAIT_MS);
+    /* Fonts are only requested after the first layout. */
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => (document.fonts ? document.fonts.ready.then(resolve) : resolve())),
+    );
+  });
 
 const Box = styled.div`
   position: relative;
@@ -19,6 +36,7 @@ const Box = styled.div`
     height: 6px;
     border-radius: 99px;
     background: ${(p) => p.theme.color.ink};
+    transition: opacity 0.4s;
   }
   .letter {
     position: absolute;
@@ -60,6 +78,11 @@ function LetterBox() {
     let timer = 0;
     let lastTime = 0;
     let lastWidth = 0;
+    let step = 0;
+    let waiting = false;
+    let gone = false;
+    let stacked = false;
+    let away = false; // phones: the letters that do not stay have left the hero
 
     const paint = () => {
       items.forEach(({ el, body, w, h }) => {
@@ -72,8 +95,7 @@ function LetterBox() {
       if (!homing.start) homing.start = time;
       const t = Math.min(1, (time - homing.start) / HOME_MS);
       const e = 1 - (1 - t) ** 4;
-      items.forEach(({ body, home }, i) => {
-        const from = homing.from[i];
+      homing.list.forEach(({ body, from, home }) => {
         Body.setPosition(body, {
           x: from.x + (home.x - from.x) * e,
           y: from.y + (home.y - from.y) * e,
@@ -83,9 +105,17 @@ function LetterBox() {
         Body.setAngularVelocity(body, 0);
       });
       if (t === 1) {
+        homing.list.forEach(({ body }) => Sleeping.set(body, true));
         homing = null;
-        items.forEach(({ body }) => Sleeping.set(body, true));
       }
+    };
+
+    /* Lets go of the letters whose turn it is to fall. */
+    const releaseLetters = () => {
+      items.forEach((item) => {
+        if (item.release === step) Composite.add(engine.world, item.body);
+      });
+      step += 1;
     };
 
     const tick = (time) => {
@@ -106,14 +136,21 @@ function LetterBox() {
             y: (y - body.position.y) * 0.3,
           });
         }
+        releaseLetters();
         Engine.update(engine, STEP);
       }
       paint();
-      const busy = grab || items.some(({ body }) => !body.isSleeping);
+      items.forEach((item) => {
+        if (item.stays || !away || item.body.position.y < box.clientHeight + 200) return;
+        item.out = true;
+        item.el.style.visibility = "hidden";
+        Composite.remove(engine.world, item.body);
+      });
+      const busy = grab || items.some(({ body, out }) => !out && !body.isSleeping);
       frame = visible && busy ? requestAnimationFrame(tick) : 0;
     };
     const wake = () => {
-      if (!frame && visible) {
+      if (engine && !frame && visible && !waiting) {
         lastTime = performance.now();
         frame = requestAnimationFrame(tick);
       }
@@ -123,20 +160,79 @@ function LetterBox() {
       clearTimeout(timer);
       timer = setTimeout(() => {
         if (grab) return;
-        homing = {
-          start: 0,
-          from: items.map(({ body }) => ({
+        glideHome(items.filter((item) => item.stays || !away));
+      }, delay);
+    };
+    const glideHome = (list) => {
+      homing = {
+        start: 0,
+        list: list.map(({ body, home, pair }) => ({
+          body,
+          home: away ? pair : home,
+          from: {
             x: body.position.x,
             y: body.position.y,
             /* shortest way back to upright */
             angle: Math.atan2(Math.sin(body.angle), Math.cos(body.angle)),
-          })),
-        };
-        wake();
-      }, delay);
+          },
+        })),
+      };
+      wake();
     };
 
-    const build = (drop) => {
+    /* Scrolling on: every letter but L and X drops out of the hero. */
+    const leave = () => {
+      away = true;
+      homing = null;
+      floors[1].style.opacity = 0;
+      items.forEach((item) => {
+        if (item.stays) return;
+        const { body } = item;
+        if (item.release >= step) {
+          item.release = -1;
+          Composite.add(engine.world, body);
+        }
+        body.collisionFilter.mask = 0;
+        Sleeping.set(body, false);
+        Body.setVelocity(body, { x: (Math.random() - 0.5) * 4, y: -Math.random() * 5 });
+        Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.16);
+      });
+      wake();
+      goHome(waiting ? 4200 : 500);
+    };
+    /* Back at the top: L and X make room, and the others fall in again. */
+    const comeBack = () => {
+      away = false;
+      clearTimeout(timer);
+      floors[1].style.opacity = 1;
+      items.forEach((item) => {
+        if (item.stays) return;
+        const { body } = item;
+        Composite.remove(engine.world, body);
+        Sleeping.set(body, false);
+        body.collisionFilter.mask = body.collisionFilter.category | 1;
+        Body.setPosition(body, { x: item.home.x, y: -box.offsetTop - item.h });
+        Body.setVelocity(body, { x: 0, y: 0 });
+        Body.setAngle(body, 0);
+        Body.setAngularVelocity(body, 0);
+        item.release = step + item.turn * RELEASE_STEPS;
+        item.out = false;
+        item.el.style.visibility = "visible";
+      });
+      glideHome(items.filter((item) => item.stays));
+      goHome(HOME_MS + 4200);
+    };
+    const onScroll = () => {
+      if (!stacked || reduced) return;
+      if (!away && window.scrollY > LEAVE_AT) leave();
+      else if (away && window.scrollY < RETURN_AT) comeBack();
+    };
+
+    let dropNext = !reduced; // the letters fall the first time they can be laid out
+    const build = () => {
+      if (!box.clientWidth) return;
+      const drop = dropNext;
+      dropNext = false;
       grab = null;
       homing = null;
       clearTimeout(timer);
@@ -145,6 +241,9 @@ function LetterBox() {
       lastWidth = W;
       const rows =
         W < 640 ? [BLOCK_LETTERS.slice(0, 6), BLOCK_LETTERS.slice(6)] : [BLOCK_LETTERS];
+      stacked = rows.length > 1;
+      away = false;
+      floors[1].style.opacity = 1;
       const perRow = H / rows.length;
       const scale = Math.min(W / rowWidth(rows[0]), (perRow - 40) / 100);
 
@@ -153,38 +252,55 @@ function LetterBox() {
       const wall = (x, y, w, h) =>
         Bodies.rectangle(x, y, w, h, { isStatic: true, friction: 0.9 });
       const bodies = [
-        wall(-50, 0, 100, H * 12),
-        wall(W + 50, 0, 100, H * 12),
-        wall(W / 2, -H * 5, W * 2, 100),
+        wall(-50, 0, 100, H * 30),
+        wall(W + 50, 0, 100, H * 30),
+        wall(W / 2, -H * 12, W * 2, 100),
       ];
       items = [];
       floors.forEach((f, r) => {
         f.style.display = r < rows.length ? "block" : "none";
       });
+      step = 0;
       let index = 0;
       rows.forEach((row, r) => {
+        /* Each row only meets its own shelf, so the lower row can fall past the upper one. */
+        const own = 2 << r;
         const floorY = perRow * (r + 1) - 6;
         floors[r].style.top = `${floorY}px`;
-        bodies.push(wall(W / 2, floorY + 10, W * 2, 20));
+        const shelf = wall(W / 2, floorY + 10, W * 2, 20);
+        shelf.collisionFilter.mask = own;
+        bodies.push(shelf);
         let x = (W - rowWidth(row) * scale) / 2;
+        /* Where L and X stand once they are on their own. */
+        let pairX = (W - rowWidth(STAYS.map((n) => BLOCK_LETTERS[n])) * scale) / 2;
         row.forEach((letter) => {
           const w = letter.width * scale;
           const h = 100 * scale;
           const rest = floorY - h / 2;
-          const y = drop ? -h - index * h * 0.45 : rest;
-          const options = { restitution: 0.25, friction: 0.8, frictionAir: 0.012, sleepThreshold: 40 };
+          /* All start above the hero. Stacked rows fall one by one, lower row first. */
+          const high = -box.offsetTop - h - (stacked ? 0 : index * h * 0.45);
+          const y = drop ? high : rest;
+          const turn = r === 0 ? rows[rows.length - 1].length + index : index - rows[0].length;
+          const release = drop && stacked ? turn * RELEASE_STEPS : 0;
+          const options = {
+            restitution: 0.25,
+            friction: 0.8,
+            frictionAir: 0.012,
+            sleepThreshold: 40,
+            collisionFilter: { category: own, mask: own | 1 },
+          };
           const body =
             letter.char === "O"
               ? Bodies.circle(x + w / 2, y, w / 2, options)
               : Bodies.rectangle(x + w / 2, y, w, h, { ...options, chamfer: { radius: 4 * scale } });
-          /* Upper-row letters must land on their own shelf, lower-row ones pass behind it. */
-          if (drop && r > 0) Body.setPosition(body, { x: x + w / 2, y: floorY - perRow + 26 + h / 2 });
           const el = els[index];
           el.style.width = `${w}px`;
           el.style.height = `${h}px`;
           el.style.visibility = "visible";
-          items.push({ el, body, w, h, home: { x: x + w / 2, y: rest } });
-          bodies.push(body);
+          const stays = STAYS.includes(index);
+          const pair = { x: pairX + w / 2, y: rest };
+          if (stays) pairX += (letter.width + LETTER_GAP) * scale;
+          items.push({ el, body, w, h, high, release, turn, stays, pair, home: { x: x + w / 2, y: rest } });
           x += (letter.width + LETTER_GAP) * scale;
           index += 1;
         });
@@ -192,9 +308,19 @@ function LetterBox() {
       Composite.add(engine.world, bodies);
       paint();
       if (drop) {
+        waiting = true;
+        const settled = stacked ? pageSettled() : Promise.resolve();
+        settled.then(whenUncovered).then(() => {
+          if (gone) return;
+          waiting = false;
+          wake();
+          goHome(4200);
+        });
+      } else {
+        waiting = false;
         wake();
-        goHome(4200);
       }
+      onScroll();
     };
 
     const point = (e) => {
@@ -208,7 +334,7 @@ function LetterBox() {
       clearTimeout(timer);
       homing = null;
       e.currentTarget.setPointerCapture(e.pointerId);
-      items.forEach(({ body }) => Sleeping.set(body, false));
+      items.forEach(({ body, out }) => !out && Sleeping.set(body, false));
       grab = { body: item.body, ...point(e) };
       wake();
     };
@@ -225,29 +351,78 @@ function LetterBox() {
       el.addEventListener("pointermove", onMove);
       el.addEventListener("pointerup", onUp);
       el.addEventListener("pointercancel", onUp);
+      el.addEventListener("click", askForMotion);
+    });
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    /* Phones: the letters slide and jump with the hand, then go home. */
+    const stopMotion = onPhoneMotion(({ gravity, shake }) => {
+      if (!stacked || reduced || waiting || !visible || grab) return;
+      if (gravity) {
+        const x = gravity.x * 1.8;
+        if (Math.abs(x - engine.gravity.x) < 0.25) return;
+        engine.gravity.x = x;
+      }
+      const letters = items.filter((item) => !item.out && item.release < step);
+      if (!letters.length) return;
+      homing = null;
+      letters.forEach(({ body }) => {
+        Sleeping.set(body, false);
+        if (!shake) return;
+        const push = (v, a) => Math.max(-14, Math.min(14, v + a * (0.2 + Math.random() * 0.25)));
+        Body.setVelocity(body, { x: push(body.velocity.x, shake.x), y: push(body.velocity.y, shake.y) });
+      });
+      wake();
+      goHome(REST_MS);
     });
 
     const stop = () => {
       cancelAnimationFrame(frame);
       frame = 0;
     };
-    build(!reduced);
+    build();
 
     const resize = new ResizeObserver(() => {
       if (Math.abs(box.clientWidth - lastWidth) < 2) return;
       stop();
-      build(false);
+      build();
     });
     resize.observe(box);
+    /* Wide screens: out of sight, the letters go back up, ready to fall when the hero returns. */
+    const lift = () => {
+      clearTimeout(timer);
+      homing = null;
+      grab = null;
+      items.forEach(({ body, home, high }) => {
+        Sleeping.set(body, false);
+        Body.setPosition(body, { x: home.x, y: high });
+        Body.setVelocity(body, { x: 0, y: 0 });
+        Body.setAngle(body, 0);
+        Body.setAngularVelocity(body, 0);
+      });
+      paint();
+    };
+    let lifted = false;
     const seen = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible) wake();
+      if (visible) {
+        wake();
+        if (lifted) goHome(4200);
+        lifted = false;
+      } else if (!stacked && !reduced && !waiting && items.length) {
+        stop();
+        lift();
+        lifted = true;
+      }
     });
     seen.observe(box);
 
     return () => {
+      gone = true;
       stop();
       clearTimeout(timer);
+      stopMotion();
+      window.removeEventListener("scroll", onScroll);
       resize.disconnect();
       seen.disconnect();
       els.forEach((el) => {
@@ -255,6 +430,7 @@ function LetterBox() {
         el.removeEventListener("pointermove", onMove);
         el.removeEventListener("pointerup", onUp);
         el.removeEventListener("pointercancel", onUp);
+        el.removeEventListener("click", askForMotion);
       });
     };
   }, [reduced]);

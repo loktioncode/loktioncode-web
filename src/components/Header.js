@@ -97,39 +97,43 @@ const NavIcon = styled.button`
   }
 `;
 
+/* Deep shades of the logo colours, so they stand out on white. */
+const LINES = ["#c93f3f", "#0f766e", "#b8326f"];
+
 const Line = styled.span`
   display: block;
   border-radius: 50px;
-  width: 25px;
-  height: 3px;
+  width: 26px;
+  height: 4px;
   margin: 5px;
-  background-color: ${(p) => p.theme.color.ink};
-  transition: width 0.35s ${(p) => p.theme.ease.out};
-  &:nth-child(2) {
-    width: ${(p) => (p.open ? "40%" : "70%")};
-  }
+  transition: transform 0.35s ${(p) => p.theme.ease.out}, opacity 0.2s;
+  /* Open: the outer lines cross, the middle one goes. */
+  ${(p) => p.$open && `
+    &:nth-child(1) { transform: translateY(9px) rotate(45deg); }
+    &:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    &:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
+  `}
 `;
 
+/* Phones: a full page in the style of the home page's "Our work" list. */
 const Overlay = styled.div`
   position: fixed;
   top: 72px;
   left: 0;
   right: 0;
-  height: ${(p) => (p.open ? "min(91vh, 480px)" : "0")};
-  background: #101114;
+  bottom: calc(var(--contact-bar) + env(safe-area-inset-bottom, 0px));
   z-index: 99;
-  transition: height 0.38s ${(p) => p.theme.ease.out};
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 20px;
+  overflow-y: auto;
+  background: ${(p) => p.theme.color.paper};
+  clip-path: inset(0 0 ${(p) => (p.$open ? "0" : "100%")} 0);
   /* Closed links must not be reachable by keyboard. */
-  visibility: ${(p) => (p.open ? "visible" : "hidden")};
-  .social {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 28px;
-    display: flex;
-    justify-content: center;
-  }
+  visibility: ${(p) => (p.$open ? "visible" : "hidden")};
+  transition: clip-path 0.45s ${(p) => p.theme.ease.out}, visibility 0.45s;
   @media (min-width: 769px) {
     display: none;
   }
@@ -137,33 +141,49 @@ const Overlay = styled.div`
 
 const OverlayMenu = styled.ul`
   list-style: none;
-  position: absolute;
-  left: 50%;
-  top: 41%;
-  transform: translate(-50%, -50%);
-  text-align: center;
   li {
-    opacity: ${(p) => (p.open ? 1 : 0)};
-    font-size: 22px;
-    margin: 32px auto;
-    transition: opacity 0.38s ${(p) => p.theme.ease.out};
-    width: max-content;
-    a {
-      text-decoration: none;
-      font-family: ${(p) => p.theme.fam.bold};
-      display: flex;
-      align-items: center;
-      transition: opacity 0.2s;
-      &:hover { opacity: 0.75; }
-      &.active { text-decoration: underline; text-underline-offset: 4px; }
+    border-top: 2px solid ${(p) => p.theme.color.ink};
+    opacity: ${(p) => (p.$open ? 1 : 0)};
+    transform: translateY(${(p) => (p.$open ? "0" : "24px")});
+    transition: opacity 0.35s, transform 0.5s ${(p) => p.theme.ease.out};
+    transition-delay: ${(p) => (p.$open ? "calc(80ms + var(--i) * 55ms)" : "0s")};
+  }
+  li:last-child { border-bottom: 2px solid ${(p) => p.theme.color.ink}; }
+  a {
+    display: block;
+    padding: 16px 0;
+    color: ${(p) => p.theme.color.ink};
+    background: linear-gradient(var(--c), var(--c)) no-repeat left / 0% 100%;
+    transition: background-size 0.4s ${(p) => p.theme.ease.out},
+      padding 0.4s ${(p) => p.theme.ease.out};
+    -webkit-tap-highlight-color: transparent;
+    &.active, &:active, &:focus-visible {
+      background-size: 100% 100%;
+      padding-left: 16px;
+      padding-right: 16px;
     }
-    &:nth-child(1) a { color: #ff6b6b; }
-    &:nth-child(2) a { color: #ff9f1c; }
-    &:nth-child(3) a { color: #4ecdc4; }
-    &:nth-child(4) a { color: #9b8fd9; }
-    &:nth-child(5) a { color: #d9468f; }
+  }
+  .name {
+    display: block;
+    font-family: ${(p) => p.theme.fam.bold};
+    font-size: clamp(2.1rem, 11vw, 3.2rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .kind {
+    display: block;
+    margin-top: 4px;
+    font-family: ${(p) => p.theme.fam.semibold};
+    font-size: 1rem;
   }
 `;
+
+const MENU = [
+  { name: "Services", kind: "Software and smart devices", c: "#ff9d9d", href: "/#services" },
+  { name: "About", kind: "Who we are and how we work", c: "#ffd23f", to: "/about" },
+  { name: "Our work", kind: "Products we have built", c: "#4ecdc4", to: "/portfolio" },
+  { name: "Blog", kind: "Notes from Elisha", c: "#c5bdf0", href: "https://elisha.loktioncode.org/", out: true },
+];
 
 const Actions = styled.div`
   display: none;
@@ -176,7 +196,7 @@ const Actions = styled.div`
 
 const navActive = ({ isActive }) => (isActive ? "active" : undefined);
 
-function useScrollSpy() {
+function useScrollSpy(page) {
   const [active, setActive] = useState("hero");
   useEffect(() => {
     const observers = SPY_IDS.map((id) => {
@@ -193,14 +213,14 @@ function useScrollSpy() {
       return { obs, el };
     });
     return () => observers.forEach((o) => o && o.obs.unobserve(o.el));
-  }, []);
+  }, [page]); // each page has its own sections
   return active;
 }
 
-function Header() {
+function Header({ page }) {
   const [toggle, toggleNav] = useState(false);
   const location = useLocation();
-  const activeSection = useScrollSpy();
+  const activeSection = useScrollSpy(page);
   const isHome = location.pathname === "/";
   const close = () => toggleNav(false);
 
@@ -242,36 +262,44 @@ function Header() {
         <NavIcon
           type="button"
           aria-label={toggle ? "Close menu" : "Open menu"}
+          aria-expanded={toggle}
+          aria-controls="site-menu"
           onClick={() => toggleNav(!toggle)}
         >
-          <Line open={toggle} />
-          <Line open={toggle} />
-          <Line open={toggle} />
+          {LINES.map((color) => (
+            <Line key={color} $open={toggle} style={{ background: color }} />
+          ))}
         </NavIcon>
       </Nav>
 
-      <Overlay open={toggle}>
-        <OverlayMenu open={toggle}>
-          <li onClick={close}>
-            <a href="/#services" className={sectionActive("services")}>
-              Services
-            </a>
-          </li>
-          <li onClick={close}>
-            <NavLink className={navActive} to="/about">
-              About
-            </NavLink>
-          </li>
-          <li onClick={close}>
-            <NavLink className={navActive} to="/portfolio" onClick={close}>
-              Our work
-            </NavLink>
-          </li>
-          <li onClick={close}>
-            <a href="https://elisha.loktioncode.org/" target="_blank" rel="noopener noreferrer">
-              Blog
-            </a>
-          </li>
+      <Overlay id="site-menu" $open={toggle}>
+        <OverlayMenu $open={toggle}>
+          {MENU.map(({ name, kind, c, to, href, out }, i) => {
+            const words = (
+              <>
+                <span className="name">{name}</span>
+                <span className="kind">{kind}</span>
+              </>
+            );
+            return (
+              <li key={name} style={{ "--c": c, "--i": i }}>
+                {to ? (
+                  <NavLink className={navActive} to={to} onClick={close}>
+                    {words}
+                  </NavLink>
+                ) : (
+                  <a
+                    href={href}
+                    className={out ? undefined : sectionActive("services")}
+                    onClick={close}
+                    {...(out && { target: "_blank", rel: "noopener noreferrer" })}
+                  >
+                    {words}
+                  </a>
+                )}
+              </li>
+            );
+          })}
         </OverlayMenu>
         <div className="social">
           <SocialLinks />

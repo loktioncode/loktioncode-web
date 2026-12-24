@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { Link } from "react-router-dom";
 import * as THREE from "three";
+import BlockPit from "./BlockPit";
 import {
   createStage,
   disposeCase,
@@ -38,7 +39,7 @@ const Track = styled.section`
     @media (max-width: 991px) {
       display: flex;
       flex-direction: column;
-      padding: 88px 20px 16px;
+      padding: 88px 20px calc(16px + var(--contact-bar));
     }
   }
   .slot {
@@ -47,11 +48,18 @@ const Track = styled.section`
     margin: -14px 0 8px;
     @media (min-width: 992px) { display: none; }
   }
+  /* Blocks land behind the camera, at the bottom of its slot. */
+  .pit {
+    z-index: 0;
+    bottom: auto;
+    height: var(--slot-end, 50%);
+  }
   .steps {
     position: relative;
     display: grid;
     @media (min-width: 992px) { display: contents; }
   }
+  .stage { pointer-events: none; }
   .stage, .stage canvas {
     position: absolute;
     inset: 0;
@@ -259,6 +267,10 @@ function CaseScroll() {
         /* Taken apart, the parts spread sideways, so they can use the width. */
         slot.open = (Math.min(w, h) / Math.min(w, space * 1.5)) * 0.92;
         el.parentElement.style.setProperty("--lift", `${-shift}px`);
+        /* On the next frame, so resizing the blocks' space does not loop back here. */
+        requestAnimationFrame(() =>
+          el.parentElement?.style.setProperty("--slot-end", `${box.offsetTop + box.clientHeight}px`),
+        );
       }
       camera.setViewOffset(w, h, wide ? -w * 0.22 : 0, shift, w, h);
       camera.updateProjectionMatrix();
@@ -317,6 +329,7 @@ function CaseScroll() {
             </g>
           </g>
         </svg>
+        <BlockPit className="pit" letters={[1, 3]} apart />
         <div className="stage" ref={stageRef} aria-hidden />
         {failed && <img className="poster" src="/images/camera-case-cutout.webp" alt="Dual camera case" />}
         <h2 className="section-name">Recent work</h2>

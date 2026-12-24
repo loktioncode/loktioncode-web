@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import styled from "styled-components";
 import { useReducedMotion } from "../../hooks/scroll";
 
 const PALETTE = ["#ff6b6b", "#4ecdc4", "#ffd23f", "#ff9f1c", "#9b8fd9", "#d9468f"];
-const PAD = { x: 60, top: 60, bottom: 340 }; // canvas space around the text
+const PAD = { x: 60, top: 60, bottom: 160 }; // canvas space around the text
 const LOOSEN_MS = 450; // a piece cracks away from its letter, then drops
-const FALL_MS = 2600;
 const BUILD_AT = 3800; // a short beat after the old line has crumbled
 const BUILD_MS = 1400;
 const STAGGER = 2700;
@@ -31,6 +30,22 @@ const Heading = styled.h1`
     z-index: 2;
   }
 `;
+
+/* Falling pieces cross the whole screen: over the page, under the header and contact bar. */
+const Dust = styled.canvas`
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 96;
+  pointer-events: none;
+`;
+
+/**
+ * How far something has fallen and drifted after t ms, in air: it picks up speed until
+ * the air holds it at its own top speed (px per ms). Light things have a low one.
+ */
+const fallen = (t, top, ease) => top * (t - ease * (1 - Math.exp(-t / ease)));
+const drifted = (t, speed, ease) => speed * ease * (1 - Math.exp(-t / ease));
 
 /** Draws a laid-out line of text onto a new canvas, in the same place. */
 function paintText(line, origin, width, height, ratio) {
@@ -169,6 +184,7 @@ function BlockHeadline({ lines, active, label }) {
   const reduced = useReducedMotion();
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
+  const dustRef = useRef(null);
   const previous = useRef(active);
   const [shown, setShown] = useState(active);
 
@@ -185,7 +201,11 @@ function BlockHeadline({ lines, active, label }) {
     const root = rootRef.current;
     const canvas = canvasRef.current;
     const ctx = canvas.getContext("2d");
+    const dust = dustRef.current;
+    const dustCtx = dust.getContext("2d");
     const wipe = () => {
+      dust.width = 0;
+      dust.height = 0;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
@@ -212,8 +232,8 @@ function BlockHeadline({ lines, active, label }) {
       const { shards, sheet, side } = toShards(smoothFrom, shardSize, width, height, ratio);
       shards.forEach((s) => {
         s.delay = (s.x / width) * 1350 + (1 - (s.y - PAD.top) / box.height) * 650 + rand(0, 300);
-        s.vx = rand(-0.033, 0.033);
-        s.vy = rand(-0.033, 0.013);
+        s.vx = rand(-0.06, 0.06);
+        s.top = rand(0.6, 0.85);
         s.spin = rand(-0.002, 0.002);
         s.crackX = rand(-2, 2);
         s.crackY = rand(0, 2.5);
@@ -221,9 +241,12 @@ function BlockHeadline({ lines, active, label }) {
         s.crumbs = [0, 1, 2].map((n) => ({
           x: rand(-0.4, 0.4) * shardSize,
           y: rand(-0.4, 0.4) * shardSize,
-          vx: rand(-0.073, 0.073),
-          vy: rand(-0.08, 0),
-          size: rand(0.12, 0.26) * shardSize,
+          vx: rand(-0.12, 0.12),
+          vy: rand(-0.1, 0),
+          top: rand(0.34, 0.62),
+          sway: rand(2, 9),
+          pace: rand(0.0018, 0.004),
+          size: rand(0.1, 0.26) * shardSize,
           color: n ? s.color : pick(),
         }));
       });
@@ -270,10 +293,65 @@ function BlockHeadline({ lines, active, label }) {
         ctx.fillRect(-half, -half, size, size);
       };
 
+      /* Pieces are placed on the screen, and stay with the page if it scrolls. */
+      const screenW = window.innerWidth;
+      const screenH = window.innerHeight + 120; // phone browser bars may slide away
+      const scrolled = window.scrollY;
+      dust.width = screenW * ratio;
+      dust.height = screenH * ratio;
+      dust.style.width = `${screenW}px`;
+      dust.style.height = `${screenH}px`;
+
+      /** Draws what is still in the air. Returns false once everything is off the screen. */
+      const drawDust = (now) => {
+        dustCtx.setTransform(1, 0, 0, 1, 0, 0);
+        dustCtx.clearRect(0, 0, dust.width, dust.height);
+        const left = origin.x;
+        const top = origin.y + scrolled - window.scrollY;
+        let falling = false;
+        shards.forEach((s) => {
+          if (s.gone) return;
+          falling = true;
+          const age = now - s.delay;
+          if (age < 0) return;
+          const crack = Math.min(1, age / LOOSEN_MS);
+          const t = Math.max(0, age - LOOSEN_MS);
+          let inAir = false;
+          const y = top + s.y + s.crackY * crack + fallen(t, s.top, 1800);
+          if (y < screenH + shardSize) {
+            inAir = true;
+            const x = left + s.x + s.crackX * crack + drifted(t, s.vx, 1800);
+            dustCtx.setTransform(1, 0, 0, 1, x * ratio, y * ratio);
+            dustCtx.rotate(s.spin * (crack * 60 + t));
+            dustCtx.drawImage(sheet, s.sx, s.sy, side, side, -side / 2, -side / 2, side, side);
+          }
+          s.crumbs.forEach((c) => {
+            const cy = top + s.y + c.y + drifted(t, c.vy, 500) + fallen(t, c.top, 1100);
+            if (cy > screenH) return;
+            inAir = true;
+            if (!t) return;
+            const sway = c.sway * Math.sin(t * c.pace) * Math.min(1, t / 900);
+            dustCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            dustCtx.fillStyle = c.color;
+            dustCtx.fillRect(left + s.x + c.x + drifted(t, c.vx, 900) + sway, cy, c.size, c.size);
+          });
+          s.gone = !inAir;
+        });
+        return falling;
+      };
+
       let start = 0;
+      let built = false;
       const draw = (time) => {
         if (!start) start = time;
         const now = time - start;
+        const falling = drawDust(now);
+        if (built) {
+          /* The new line stands; only the last dust is still on its way down. */
+          if (falling) frame = requestAnimationFrame(draw);
+          else wipe();
+          return;
+        }
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.globalAlpha = 1;
@@ -285,30 +363,6 @@ function BlockHeadline({ lines, active, label }) {
           standing.stroke();
         });
         if (now < BUILD_AT) ctx.drawImage(smoothFrom, 0, 0);
-        shards.forEach((s) => {
-          const age = now - s.delay;
-          if (!s.broken || age > LOOSEN_MS + FALL_MS) return;
-          const crack = Math.min(1, age / LOOSEN_MS);
-          const t = Math.max(0, age - LOOSEN_MS);
-          const p = t / FALL_MS;
-          ctx.globalAlpha = p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4;
-          const x = s.x + s.crackX * crack + s.vx * t;
-          const y = s.y + s.crackY * crack + s.vy * t + 0.000115 * t * t;
-          ctx.setTransform(1, 0, 0, 1, x * ratio, y * ratio);
-          ctx.rotate(s.spin * (crack * 60 + t));
-          ctx.drawImage(sheet, s.sx, s.sy, side, side, -side / 2, -side / 2, side, side);
-          if (!t) return;
-          s.crumbs.forEach((c) => {
-            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-            ctx.fillStyle = c.color;
-            ctx.fillRect(
-              s.x + c.x + c.vx * t,
-              s.y + c.y + c.vy * t + 0.000133 * t * t,
-              c.size,
-              c.size,
-            );
-          });
-        });
         rising.forEach((b) => {
           const t = (now - b.delay) / BUILD_MS;
           if (t <= 0) return;
@@ -337,7 +391,10 @@ function BlockHeadline({ lines, active, label }) {
         } else {
           /* Real text first, then clear, so no empty frame flashes between. */
           flushSync(() => setShown(active));
-          wipe();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          built = true;
+          frame = requestAnimationFrame(draw);
         }
       };
       draw(performance.now());
@@ -362,6 +419,7 @@ function BlockHeadline({ lines, active, label }) {
         </span>
       ))}
       <canvas ref={canvasRef} aria-hidden />
+      {createPortal(<Dust ref={dustRef} aria-hidden />, document.body)}
     </Heading>
   );
 }

@@ -1,14 +1,18 @@
 import React, { useState } from "react";
 import styled from "styled-components";
+import BlockPit, { PIT_MEDIA, PIT_ROOM } from "./BlockPit";
 import { Link } from "react-router-dom";
 import { useScrollProgress } from "../../hooks/scroll";
 
 const Wrapper = styled.section`
+  position: relative;
+  z-index: 0;
   padding: clamp(36px, 6vh, 64px) 20px;
   @media (min-width: 992px) {
     padding-left: 40px;
     padding-right: 40px;
   }
+  ${PIT_MEDIA} { padding-bottom: ${PIT_ROOM + 12}px; }
   .statement {
     font-family: ${(p) => p.theme.fam.bold};
     font-size: clamp(2rem, 5.6vw, 5.2rem);
@@ -63,6 +67,7 @@ function About() {
   });
   return (
     <Wrapper id="about">
+      <BlockPit letters={[6, 7]} />
       <p className="statement" ref={ref}>
         {WORDS.map(([word, color], i) => (
           <React.Fragment key={i}>

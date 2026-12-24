@@ -1,0 +1,65 @@
+/* Tilting and shaking a phone, shared by every group of blocks. */
+const listeners = new Set();
+const SHAKE = 7; // m/s², well above walking with the phone in hand
+let beta = 90;
+let asked = false;
+let heard = false; // this phone is already sharing its tilt
+
+const send = (event) => listeners.forEach((listener) => listener(event));
+const rad = (deg) => (deg * Math.PI) / 180;
+
+const onTilt = (e) => {
+  if (e.beta === null || e.gamma === null) return;
+  beta = e.beta;
+  heard = true;
+  send({
+    /* Which way is down, on the screen. Never weightless, even flat on a table. */
+    gravity: {
+      x: Math.cos(rad(e.beta)) * Math.sin(rad(e.gamma)),
+      y: Math.max(0.35, Math.sin(rad(e.beta))),
+    },
+  });
+};
+
+const onMove = (e) => {
+  const a = e.acceleration;
+  if (!a || a.x === null || Math.hypot(a.x, a.y) < SHAKE) return;
+  /* iPhones report these axes the other way round from other phones. */
+  const up = e.accelerationIncludingGravity?.y || 0;
+  const sign = up * Math.sin(rad(beta)) < 0 ? -1 : 1;
+  send({ shake: { x: a.x * sign, y: -a.y * sign } });
+};
+
+const start = () => {
+  window.addEventListener("deviceorientation", onTilt);
+  window.addEventListener("devicemotion", onMove);
+};
+const stop = () => {
+  window.removeEventListener("deviceorientation", onTilt);
+  window.removeEventListener("devicemotion", onMove);
+};
+
+/** Calls listener({ gravity }) or listener({ shake }). Returns a function that stops it. */
+export function onPhoneMotion(listener) {
+  if (!listeners.size) start();
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size) stop();
+  };
+}
+
+/** iPhones stay silent until the visitor agrees. Call from a tap; asks once per visit. */
+export function askForMotion() {
+  const ask = window.DeviceOrientationEvent?.requestPermission;
+  if (asked || heard || typeof ask !== "function") return;
+  asked = true;
+  ask
+    .call(window.DeviceOrientationEvent)
+    .then((answer) => {
+      if (answer !== "granted" || !listeners.size) return;
+      stop();
+      start();
+    })
+    .catch(() => {});
+}

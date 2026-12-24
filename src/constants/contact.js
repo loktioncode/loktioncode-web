@@ -1,7 +1,7 @@
 /** Site-wide contact  update here to change everywhere */
 export const CONTACT = {
   phoneTel: "+27655325054",
-  email: "info@loktioncode.org",
+  email: "loktioncode@gmail.com",
   address: "10 Bond Street, Midrand, 1685",
 };
 

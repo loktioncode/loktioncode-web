@@ -6,7 +6,7 @@ let asked = false;
 let heard = false; // this phone is already sharing its tilt
 
 /* Computers have nothing to shake: there, scrolling does it all. */
-const handheld = () => window.matchMedia("(pointer: coarse)").matches;
+export const handheld = () => window.matchMedia("(pointer: coarse)").matches;
 
 const send = (event) => listeners.forEach((listener) => listener(event));
 const rad = (deg) => (deg * Math.PI) / 180;
@@ -78,7 +78,6 @@ export function askForMotion() {
   const ask = window.DeviceOrientationEvent?.requestPermission;
   if (asked || heard || !handheld() || typeof ask !== "function") return;
   asked = true;
-  window.dispatchEvent(new Event("motion-asked"));
   ask
     .call(window.DeviceOrientationEvent)
     .then((answer) => {

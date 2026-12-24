@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import Matter from "matter-js";
+import { FiInfo } from "react-icons/fi";
 import { BLOCK_LETTERS, LETTER_GAP } from "../../constants/blockLetters";
 import { useReducedMotion } from "../../hooks/scroll";
 import { whenUncovered } from "../../hooks/pageCover";
-import { askForMotion, motionNeedsYes, onPhoneMotion } from "../../hooks/phoneMotion";
+import { askForMotion, handheld, motionNeedsYes, onPhoneMotion } from "../../hooks/phoneMotion";
 
 const { Bodies, Body, Composite, Engine, Sleeping } = Matter;
 const STEP = 1000 / 60;
@@ -59,23 +60,77 @@ const Box = styled.div`
   }
 `;
 
-const TiltButton = styled.button`
+/* An easter egg: on phones the letters move with the hand. The quiet "i" gives it away. */
+const Tip = styled.div`
   display: none;
   @media (max-width: 679px) { display: block; }
-  position: relative;
-  z-index: 1;
-  align-self: center;
-  margin: 14px 0 6px;
-  padding: 10px 18px;
-  border: 0;
-  border-radius: 99px;
-  background: ${(p) => p.theme.color.ink};
-  color: #fff;
-  font-family: ${(p) => p.theme.fam.bold};
-  font-size: 15px;
-  line-height: 1.2;
-  cursor: pointer;
+  position: absolute;
+  right: -6px;
+  bottom: 14px;
+  z-index: 3;
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #b4afbc;
+    cursor: pointer;
+  }
+  .words {
+    position: absolute;
+    right: 4px;
+    bottom: 46px;
+    width: 210px;
+    margin: 0;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: ${(p) => p.theme.color.ink};
+    color: #fff;
+    font-family: ${(p) => p.theme.fam.medium};
+    font-size: 14px;
+    line-height: 1.35;
+    text-align: left;
+  }
 `;
+
+function TiltTip() {
+  const ref = useRef(null);
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => {
+      if (e.type === "keydown" ? e.key === "Escape" : !ref.current?.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+  return (
+    <Tip ref={ref}>
+      <button
+        type="button"
+        aria-label="How to play with the letters"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+          askForMotion(); // iPhones only share motion after a tap and a yes
+        }}
+      >
+        <FiInfo size={18} aria-hidden />
+      </button>
+      <div className="words" role="status" hidden={!open}>
+        {open && `Tilt or shake your phone to move the letters.${motionNeedsYes() ? " Choose Allow if it asks." : ""}`}
+      </div>
+    </Tip>
+  );
+}
 
 const rowWidth = (row) =>
   row.reduce((sum, l) => sum + l.width, 0) + LETTER_GAP * (row.length - 1);
@@ -441,21 +496,7 @@ function LetterBox() {
     };
   }, [reduced]);
 
-  /* iPhones: without this nobody would know the letters can move with the phone. */
-  const [offer, setOffer] = useState(motionNeedsYes);
-  useEffect(() => {
-    const asked = () => setOffer(false);
-    window.addEventListener("motion-asked", asked);
-    return () => window.removeEventListener("motion-asked", asked);
-  }, []);
-
   return (
-    <>
-    {offer && !reduced && (
-      <TiltButton type="button" onClick={askForMotion}>
-        Tap, then tilt or shake your phone
-      </TiltButton>
-    )}
     <Box ref={boxRef}>
       <div className="floor" />
       <div className="floor" />
@@ -464,8 +505,8 @@ function LetterBox() {
           <svg viewBox={`0 0 ${l.width} 100`} dangerouslySetInnerHTML={{ __html: l.svg }} />
         </div>
       ))}
+      {!reduced && handheld() && <TiltTip />}
     </Box>
-    </>
   );
 }
 

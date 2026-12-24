@@ -15,7 +15,7 @@ import { useReducedMotion, useScrollProgress } from "../../hooks/scroll";
 const STEPS = [
   { title: "Safer taxis. Safer roads.", text: "Our dual camera for local taxis keeps one eye on the road and one on the driver. Scroll to see inside." },
   { title: "Snaps together. No screws.", text: "Two shells click shut around a single core that holds both cameras in place." },
-  { title: "Let's build yours next.", text: "We design the case, the electronics and the software together, so your product works as one." },
+  { title: "Let's build yours next.", text: "We design the case, electronics and software together, so your product works as one." },
 ];
 
 const FACTS = [
@@ -34,6 +34,23 @@ const Track = styled.section`
     height: 100vh;
     height: 100svh;
     overflow: hidden;
+    /* Phones: name, camera, words and facts stack, so none can overlap. */
+    @media (max-width: 991px) {
+      display: flex;
+      flex-direction: column;
+      padding: 88px 20px 16px;
+    }
+  }
+  .slot {
+    flex: 1;
+    min-height: 0;
+    margin: -14px 0 8px;
+    @media (min-width: 992px) { display: none; }
+  }
+  .steps {
+    position: relative;
+    display: grid;
+    @media (min-width: 992px) { display: contents; }
   }
   .stage, .stage canvas {
     position: absolute;
@@ -52,22 +69,24 @@ const Track = styled.section`
     transform-origin: center;
     transform: rotate(calc(var(--p, 0) * 200deg));
   }
+  /* Centre the ring behind the camera, wherever its slot is. */
+  .shapes.tall { transform: translateY(var(--lift, 0)); overflow: visible; }
   .shapes .wide { display: none; }
   @media (min-width: 992px) {
     .shapes .wide { display: block; }
     .shapes .tall { display: none; }
   }
   .facts {
-    position: absolute;
-    left: 20px;
-    right: 20px;
-    bottom: 16px;
+    position: relative;
+    margin-top: 16px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 8px;
+    @media (max-width: 991px) and (max-height: 600px) { display: none; }
     @media (min-width: 992px) {
+      position: absolute;
+      margin: 0;
       left: 40px;
-      right: auto;
       bottom: 32px;
       width: 46%;
       gap: 12px;
@@ -76,7 +95,7 @@ const Track = styled.section`
   .facts li {
     background: #fff;
     border-radius: 16px;
-    padding: 10px 10px 12px;
+    padding: 8px 10px 10px;
     font-family: ${(p) => p.theme.fam.semibold};
     font-size: clamp(0.8rem, 1.2vw, 1.05rem);
     line-height: 1.15;
@@ -102,10 +121,8 @@ const Track = styled.section`
     }
   }
   .step {
-    position: absolute;
-    left: 20px;
-    right: 20px;
-    bottom: 126px;
+    grid-area: 1 / 1;
+    align-self: end;
     opacity: 0;
     visibility: hidden;
     transform: translateY(28px);
@@ -116,9 +133,8 @@ const Track = styled.section`
       transform: none;
     }
     @media (min-width: 992px) {
+      position: absolute;
       left: 40px;
-      right: auto;
-      bottom: auto;
       top: calc(50% - 34px);
       width: 44%;
       transform: translateY(calc(-50% + 40px));
@@ -126,10 +142,9 @@ const Track = styled.section`
     }
   }
   .section-name {
-    position: absolute;
+    position: relative;
     z-index: 1;
-    left: 20px;
-    top: 88px;
+    align-self: flex-start;
     padding: 10px 18px;
     border-radius: 14px;
     background: ${(p) => p.theme.color.ink};
@@ -138,6 +153,7 @@ const Track = styled.section`
     font-size: clamp(1.15rem, 2vw, 1.7rem);
     line-height: 1;
     @media (min-width: 992px) {
+      position: absolute;
       left: 40px;
       top: 104px;
       padding: 14px 22px;
@@ -145,7 +161,7 @@ const Track = styled.section`
   }
   h3 {
     font-family: ${(p) => p.theme.fam.bold};
-    font-size: clamp(2.3rem, 6.2vw, 6rem);
+    font-size: clamp(2.1rem, 6.2vw, 6rem);
     line-height: 1;
     letter-spacing: -0.02em;
     text-wrap: balance;
@@ -153,13 +169,15 @@ const Track = styled.section`
   p {
     font-family: ${(p) => p.theme.fam.medium};
     font-size: clamp(1.05rem, 1.6vw, 1.35rem);
-    margin-top: 14px;
+    margin-top: 10px;
     max-width: 26em;
+    @media (min-width: 992px) { margin-top: 14px; }
   }
   a {
     display: inline-block;
-    margin-top: 18px;
+    margin-top: 14px;
     padding: 14px 22px;
+    @media (min-width: 992px) { margin-top: 18px; }
     border-radius: 99px;
     background: ${(p) => p.theme.color.ink};
     color: #fff;
@@ -175,6 +193,7 @@ const smooth = THREE.MathUtils.smoothstep;
 function CaseScroll() {
   const reduced = useReducedMotion();
   const stageRef = useRef(null);
+  const slotRef = useRef(null);
   const progress = useRef(0);
   const renderRef = useRef(null);
   const [step, setStep] = useState(0);
@@ -206,6 +225,9 @@ function CaseScroll() {
     let open;
     let disposed = false;
 
+    /* Space kept free for the camera on phones, measured by resize(). */
+    const slot = { closed: 1, open: 1 };
+
     const render = () => {
       if (!model) return;
       const p = reduced ? 0.5 : progress.current;
@@ -217,7 +239,7 @@ function CaseScroll() {
       const wide = el.clientWidth >= 992;
       camera.position
         .set(0, 0.36, 1)
-        .setLength(fitDistance(camera, radius) * (wide ? THREE.MathUtils.lerp(1.02, 0.88, amount) : THREE.MathUtils.lerp(0.78, 0.84, amount)));
+        .setLength(fitDistance(camera, radius) * (wide ? THREE.MathUtils.lerp(1.02, 0.88, amount) : THREE.MathUtils.lerp(slot.closed, slot.open, amount)));
       camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
     };
@@ -227,8 +249,18 @@ function CaseScroll() {
       if (!w || !h) return;
       const wide = w >= 992;
       camera.aspect = w / h;
-      /* Shift the object clear of the captions: right on desktop, up on phones. */
-      camera.setViewOffset(w, h, wide ? -w * 0.22 : 0, wide ? -36 : h * 0.125, w, h);
+      /* Shift the object clear of the captions: right on desktop, into its slot on phones. */
+      let shift = -36;
+      if (!wide) {
+        const box = slotRef.current;
+        const space = Math.max(120, box.clientHeight);
+        shift = h / 2 - (box.offsetTop + space / 2);
+        slot.closed = (Math.min(w, h) / Math.min(w, space)) * 0.84;
+        /* Taken apart, the parts spread sideways, so they can use the width. */
+        slot.open = (Math.min(w, h) / Math.min(w, space * 1.5)) * 0.92;
+        el.parentElement.style.setProperty("--lift", `${-shift}px`);
+      }
+      camera.setViewOffset(w, h, wide ? -w * 0.22 : 0, shift, w, h);
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
       render();
@@ -279,16 +311,17 @@ function CaseScroll() {
         </svg>
         <svg className="shapes tall" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden>
           <g className="tall">
-            <circle cx="40" cy="844" r="250" fill="#ffdc66" />
             <g className="ring">
-              <path fill="#ffe58c" fillRule="evenodd" d="M-45 300a240 240 0 1 0 480 0a240 240 0 1 0-480 0ZM125 300a70 70 0 1 1 140 0a70 70 0 1 1-140 0Z" />
-              <path fill="#fbbf24" d="M195 60A240 240 0 0 1 435 300H265A70 70 0 0 0 195 230Z" />
+              <path fill="#ffe58c" fillRule="evenodd" d="M-45 422a240 240 0 1 0 480 0a240 240 0 1 0-480 0ZM125 422a70 70 0 1 1 140 0a70 70 0 1 1-140 0Z" />
+              <path fill="#fbbf24" d="M195 182A240 240 0 0 1 435 422H265A70 70 0 0 0 195 352Z" />
             </g>
           </g>
         </svg>
         <div className="stage" ref={stageRef} aria-hidden />
         {failed && <img className="poster" src="/images/camera-case-cutout.webp" alt="Dual camera case" />}
         <h2 className="section-name">Recent work</h2>
+        <div className="slot" ref={slotRef} />
+        <div className="steps">
         {STEPS.map((s, i) => (
           <div key={s.title} className={i === current ? "step on" : "step"}>
             <h3>{s.title}</h3>
@@ -298,6 +331,7 @@ function CaseScroll() {
             )}
           </div>
         ))}
+        </div>
         <ul className="facts">
           {FACTS.map(([value, label]) => (
             <li key={label}>

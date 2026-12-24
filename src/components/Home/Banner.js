@@ -13,6 +13,8 @@ const Wrapper = styled.section`
   display: flex;
   flex-direction: column;
   padding: 28px 20px 16px;
+  /* No art on phones, so the hero is only as tall as its words and letters. */
+  @media (max-width: 767px) { min-height: 0; padding-top: 36px; }
   @media (min-width: 992px) {
     padding: 32px 40px 24px;
   }
@@ -28,7 +30,8 @@ const Wrapper = styled.section`
     }
   }
   .scene {
-    height: 210px;
+    height: 300px;
+    @media (max-width: 767px) { display: none; }
     @media (min-width: 992px) {
       height: min(54vh, 500px);
     }
@@ -121,7 +124,6 @@ function Banner() {
           <BlockHeadline
             active={games ? 1 : 0}
             lines={HEADLINES}
-           
             label="We build software and the devices it runs on. We build games too."
           />
           <p>

@@ -39,8 +39,8 @@ function Banner() {
       <h1>Our work</h1>
       <div className="divider" aria-hidden />
       <p>
-        Real systems built for real constraints  field robots, farm AI, health
-        infrastructure, and long-range UAVs operating across southern Africa.
+        Products that tackle real problems, from taxi safety to healthcare and
+        farming. Pick a block to see inside.
       </p>
     </Wrapper>
   );

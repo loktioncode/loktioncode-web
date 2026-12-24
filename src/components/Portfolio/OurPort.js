@@ -1,13 +1,64 @@
-import React from "react";
+import React, { Suspense, lazy, useEffect, useRef } from "react";
+import { flushSync } from "react-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { FiArrowUpRight, FiAward } from "react-icons/fi";
+import { TILE_ART } from "./tileArt";
+import { DocteraCover, DocteraStory } from "./Doctera";
+
+const StlViewer = lazy(() => import("./StlViewer"));
 
 const u = (id, w = 900) =>
   `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
 
 const projects = [
   {
+    id: "camera-case",
+    tile: "#ffd23f",
+    wide: true,
+    summary: "One eye on the road, one on the driver. Take it apart in 3D.",
+    category: "Road safety · IoT · 3D design",
+    title: "Taxi Safety Camera",
+    description:
+      "A dual camera designed for local taxis, to help protect drivers and make roads safer. Two cameras sit back to back, one facing the road and one facing the driver. The shells snap together around a core that holds both boards, and the windscreen mount tilts in 15° clicks. Turn the model around, pull it apart, or look at one part at a time.",
+    tags: [
+      { label: "Taxi safety",       bg: "#fef2f2", color: "#991b1b", border: "#fecaca" },
+      { label: "3D design",         bg: "#fff7ed", color: "#92400e", border: "#fed7aa" },
+      { label: "OpenSCAD",          bg: "#fefce8", color: "#854d0e", border: "#fde68a" },
+      { label: "3D-printable",      bg: "#ecfdf5", color: "#065f46", border: "#a7f3d0" },
+      { label: "USB cameras",       bg: "#eff6ff", color: "#1e40af", border: "#bfdbfe" },
+      { label: "Browser STL viewer", bg: "#faf5ff", color: "#6d28d9", border: "#ddd6fe" },
+    ],
+    accentColor: "#b45309",
+    imgBg: "#f3f5f6",
+    viewer: true,
+  },
+  {
+    id: "doctera",
+    tile: "#f9a8bb",
+    wide: false,
+    summary: "Doctor visits by video for clinics and pharmacies, and the brand behind them.",
+    category: "HealthTech · Software · Brand design",
+    title: "Doctera",
+    description:
+      "Remote care that puts a licensed doctor within reach of every clinic and pharmacy. A nurse checks the patient in and stays in the room, the doctor joins by video, and the pharmacy scans a signed prescription and dispenses it once. Patients are matched with doctors who speak their language. We are preparing a pilot in Zimbabwe.",
+    tags: [
+      { label: "Video consults",    bg: "#fff1f4", color: "#a3122a", border: "#fbc9d5" },
+      { label: "QR prescriptions",  bg: "#ecfdf5", color: "#065f46", border: "#a7f3d0" },
+      { label: "Language matching", bg: "#faf5ff", color: "#6d28d9", border: "#ddd6fe" },
+      { label: "Cited AI answers",  bg: "#eff6ff", color: "#1e40af", border: "#bfdbfe" },
+      { label: "Brand identity",    bg: "#fff1f4", color: "#a3122a", border: "#fbc9d5" },
+    ],
+    accentColor: "#a3122a",
+    imgBg: "#fff6f8",
+    Cover: DocteraCover,
+    Story: DocteraStory,
+  },
+  {
     id: "firimoni",
+    tile: "#7fded6",
+    wide: false,
+    summary: "Crop sensors and an AI assistant for farmers on WhatsApp.",
     category: "AgriTech · AI · IoT",
     categoryColor: "#16a34a",
     title: "Firimoni",
@@ -36,6 +87,9 @@ const projects = [
   },
   {
     id: "rusero",
+    tile: "#ffb84d",
+    wide: false,
+    summary: "Long-range UAVs for wildlife, farms and rescue.",
     category: "UAV · Autonomy · Vision AI",
     categoryColor: "#0369a1",
     title: "Rusero",
@@ -52,7 +106,6 @@ const projects = [
     accentColor: "#0369a1",
     imgBg: "#0c1a2e",
     tint: "rgba(12,26,46,0.22)",
-    reverse: true,
     images: [
       { src: u("photo-1473968512647-3e447244af8f"), alt: "Professional drone in flight", span: "span2" },
       { src: u("photo-1530053969600-caed2596d242"), alt: "Aerial landscape view from drone" },
@@ -61,6 +114,9 @@ const projects = [
   },
   {
     id: "healthpassport",
+    tile: "#cfc8f3",
+    wide: false,
+    summary: "A patient ID and clinic assistant that work offline.",
     category: "HealthTech · Edge AI · RAG",
     categoryColor: "#7c3aed",
     title: "Health Passport",
@@ -85,6 +141,9 @@ const projects = [
   },
   {
     id: "mutemo-ai",
+    tile: "#ff9d9d",
+    wide: false,
+    summary: "A research assistant for lawyers and law students.",
     category: "LegalTech · AI Assistant · Education",
     categoryColor: "#0f766e",
     title: "Mutemo AI",
@@ -102,7 +161,6 @@ const projects = [
     accentColor: "#0f766e",
     imgBg: "#042f2e",
     tint: "rgba(4,47,46,0.2)",
-    reverse: true,
     images: [
       { src: u("photo-1450101499163-c8848c66ca85"), alt: "Law books and legal documents", span: "span2" },
       { src: u("photo-1589994965851-a8f479c573a9"), alt: "Law student studying with laptop" },
@@ -111,6 +169,9 @@ const projects = [
   },
   {
     id: "bantu-pay",
+    tile: "#9fd3f5",
+    wide: true,
+    summary: "Savings and loans for young people.",
     category: "FinTech · DeFi · Youth Finance",
     categoryColor: "#0ea5e9",
     title: "Bantu Pay",
@@ -138,40 +199,126 @@ const projects = [
 
 /* ─── Styled components ─────────────────────────────────── */
 
-const Grid = styled.section`
-  padding: 32px 20px 64px;
-  max-width: 1280px;
+const Board = styled.section`
+  padding: 28px 20px 40px;
+  max-width: 1360px;
   margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
+  display: grid;
+  gap: 16px;
+  grid-auto-flow: dense;
+  @media (min-width: 640px) { grid-template-columns: repeat(2, 1fr); }
   @media (min-width: 992px) {
-    padding: 40px 40px 80px;
-    gap: 64px;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    padding: 32px 40px 48px;
   }
 `;
 
-const Card = styled.article`
-  background: #fff;
-  border-radius: 20px;
-  border: 1px solid rgba(15, 17, 20, 0.08);
-  box-shadow: 0 8px 32px rgba(15, 17, 20, 0.07);
+const Tile = styled.article`
+  background: ${(p) => p.$color};
+  color: #2e2640;
+  border-radius: 28px;
   overflow: hidden;
+  scroll-margin-top: 92px;
   display: flex;
   flex-direction: column;
-  transition: box-shadow 0.35s ${(p) => p.theme.ease.out},
-              transform  0.35s ${(p) => p.theme.ease.out};
-  &:hover {
-    box-shadow: 0 24px 56px rgba(15, 17, 20, 0.13);
-    transform: translateY(-4px);
+  @media (min-width: 640px) {
+    grid-column: ${(p) => (p.$open ? "1 / -1" : "span 1")};
   }
-  @media (min-width: 800px) {
-    flex-direction: ${(p) => (p.reverse ? "row-reverse" : "row")};
-    min-height: 400px;
+  @media (min-width: 992px) {
+    grid-column: ${(p) => (p.$open ? "1 / -1" : p.$wide ? "span 2" : "span 1")};
   }
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-    &:hover { transform: none; }
+`;
+
+const Head = styled.button`
+  flex: 1;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  padding: 24px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 16px;
+  min-height: ${(p) => (p.$open ? "0" : "300px")};
+  &:focus-visible {
+    outline: 4px solid #2e2640;
+    outline-offset: -8px;
+    border-radius: 28px;
+  }
+  .art {
+    grid-column: 1 / -1;
+    align-self: center;
+    justify-self: center;
+    svg {
+      display: block;
+      width: 210px;
+      max-width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+  }
+  .a, .b { transition: transform 0.45s ${(p) => p.theme.ease.out}; }
+  &:hover .a, &:focus-visible .a { transform: translate(-6%, -3%) rotate(-5deg); }
+  &:hover .b, &:focus-visible .b { transform: translate(6%, -5%) rotate(5deg); }
+  .a, .b { transform-box: fill-box; transform-origin: center; }
+  .name {
+    display: block;
+    font-family: ${(p) => p.theme.fam.bold};
+    font-size: ${(p) => (p.$open ? "clamp(2.2rem, 6vw, 5rem)" : "clamp(1.7rem, 2.6vw, 2.4rem)")};
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .summary {
+    display: block;
+    font-family: ${(p) => p.theme.fam.medium};
+    font-size: 17px;
+    line-height: 1.35;
+    margin-top: 8px;
+    max-width: 30em;
+  }
+  .plus {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: #2e2640;
+    position: relative;
+    transition: transform 0.45s ${(p) => p.theme.ease.out};
+    transform: rotate(${(p) => (p.$open ? "135deg" : "0deg")});
+    &::before, &::after {
+      content: "";
+      position: absolute;
+      inset: 21px 12px;
+      border-radius: 4px;
+      background: ${(p) => p.$color};
+    }
+    &::after { transform: rotate(90deg); }
+  }
+`;
+
+const Details = styled.div`
+  padding: 0 12px 12px;
+  display: grid;
+  gap: 12px;
+  @media (min-width: 992px) { padding: 0 20px 20px; gap: 20px; }
+  .sheet {
+    background: #fff;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    @media (min-width: 800px) {
+      flex-direction: row;
+      min-height: 440px;
+    }
+  }
+  .unfold { animation: unfold 0.7s 0.12s ${(p) => p.theme.ease.out} backwards; }
+  @keyframes unfold {
+    from { clip-path: inset(0 100% 100% 0 round 60px); }
+    to { clip-path: inset(0 0 0 0 round 20px); }
   }
 `;
 
@@ -215,7 +362,7 @@ const Collage = styled.div`
     display: block;
     transition: transform 600ms ${(p) => p.theme.ease.out};
   }
-  article:hover & img {
+  &:hover img {
     transform: scale(1.05);
   }
   .span2 {
@@ -223,7 +370,7 @@ const Collage = styled.div`
   }
   @media (prefers-reduced-motion: reduce) {
     img { transition: none; }
-    article:hover & img { transform: none; }
+    &:hover img { transform: none; }
   }
 `;
 
@@ -245,14 +392,6 @@ const Category = styled.span`
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: ${(p) => p.color || "#6366f1"};
-`;
-
-const Title = styled.h2`
-  font-family: ${(p) => p.theme.fam.bold};
-  font-size: clamp(1.5rem, 3vw, 2.2rem);
-  color: #131417;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
 `;
 
 const Desc = styled.p`
@@ -314,57 +453,122 @@ const ExternalLink = styled.a`
 
 /* ─── Component ─────────────────────────────────────────── */
 
-function OurPort() {
+function ProjectDetails({ p }) {
   return (
-    <Grid>
-      {projects.map((p) => (
-        <Card key={p.id} reverse={p.reverse}>
-          <Visual bg={p.imgBg} tint={p.tint}>
+    <Details id={`${p.id}-details`} role="region" aria-label={`${p.title} details`}>
+      <div className="sheet unfold">
+        <Visual bg={p.imgBg} tint={p.tint}>
+          {p.viewer ? (
+            <Suspense fallback={<div style={{ minHeight: 480 }} />}>
+              <StlViewer />
+            </Suspense>
+          ) : p.Cover ? (
+            <p.Cover />
+          ) : (
             <Collage>
               {p.images.map((img, i) => (
-                <img
-                  key={i}
-                  src={img.src}
-                  alt={img.alt}
-                  className={img.span || ""}
-                  loading="lazy"
-                  decoding="async"
-                />
+                <img key={i} src={img.src} alt={img.alt} className={img.span || ""} decoding="async" />
               ))}
             </Collage>
-          </Visual>
+          )}
+        </Visual>
+        <Body>
+          <Category color={p.accentColor}>{p.category}</Category>
+          <Desc>{p.description}</Desc>
+          <Tags>
+            {p.tags.map((t) => (
+              <Tag key={t.label} bg={t.bg} color={t.color} border={t.border}>
+                {t.label}
+              </Tag>
+            ))}
+          </Tags>
+          {p.badge && (
+            <BadgeRow>
+              <FiAward size={14} aria-hidden />
+              {p.badge}
+            </BadgeRow>
+          )}
+          {p.link && (
+            <ExternalLink href={p.link} target="_blank" rel="noopener noreferrer" color={p.accentColor}>
+              {p.linkLabel} <FiArrowUpRight size={14} aria-hidden />
+            </ExternalLink>
+          )}
+        </Body>
+      </div>
+      {p.Story && <p.Story />}
+    </Details>
+  );
+}
 
-          <Body>
-            <Category color={p.accentColor}>{p.category}</Category>
-            <Title>{p.title}</Title>
-            <Desc>{p.description}</Desc>
-            <Tags>
-              {p.tags.map((t) => (
-                <Tag key={t.label} bg={t.bg} color={t.color} border={t.border}>
-                  {t.label}
-                </Tag>
-              ))}
-            </Tags>
-            {p.badge && (
-              <BadgeRow>
-                <FiAward size={14} aria-hidden />
-                {p.badge}
-              </BadgeRow>
-            )}
-            {p.link && (
-              <ExternalLink
-                href={p.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                color={p.accentColor}
-              >
-                {p.linkLabel} <FiArrowUpRight size={14} aria-hidden />
-              </ExternalLink>
-            )}
-          </Body>
-        </Card>
-      ))}
-    </Grid>
+/** A board of project blocks. The open project lives in the URL hash, so it can be shared. */
+function OurPort() {
+  const { hash } = useLocation();
+  const navigate = useNavigate();
+  const openId = hash.slice(1);
+  const toggled = useRef(false);
+
+  useEffect(() => {
+    if (toggled.current) {
+      toggled.current = false;
+      return;
+    }
+    const target = openId && document.getElementById(openId);
+    if (target) target.scrollIntoView({ behavior: "instant" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
+  }, [openId]);
+
+  const toggle = (id) => {
+    const change = () => {
+      toggled.current = true;
+      flushSync(() =>
+        navigate(id === openId ? "/portfolio" : `#${id}`, {
+          replace: true,
+          preventScrollReset: true,
+        })
+      );
+      document.getElementById(id)?.scrollIntoView({
+        behavior: "instant",
+        block: id === openId ? "nearest" : "start",
+      });
+    };
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (document.startViewTransition && !still) document.startViewTransition(change);
+    else change();
+  };
+
+  return (
+    <Board>
+      {projects.map((p) => {
+        const open = p.id === openId;
+        return (
+          <Tile
+            key={p.id}
+            id={p.id}
+            $color={p.tile}
+            $wide={p.wide}
+            $open={open}
+            style={{ viewTransitionName: `tile-${p.id}` }}
+          >
+            <Head
+              type="button"
+              $open={open}
+              $color={p.tile}
+              aria-expanded={open}
+              aria-controls={open ? `${p.id}-details` : undefined}
+              onClick={() => toggle(p.id)}
+            >
+              {!open && <span className="art">{TILE_ART[p.id]}</span>}
+              <span>
+                <span className="name">{p.title}</span>
+                <span className="summary">{p.summary}</span>
+              </span>
+              <span className="plus" aria-hidden />
+            </Head>
+            {open && <ProjectDetails p={p} />}
+          </Tile>
+        );
+      })}
+    </Board>
   );
 }
 

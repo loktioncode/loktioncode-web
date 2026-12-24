@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import styled from "styled-components";
 import Logo from "./Logo";
+import SocialLinks from "./SocialLinks";
 
 /* Sections to observe for scroll-spy (in page order) */
 const SPY_IDS = ["hero", "services", "about", "team", "contact"];
@@ -14,6 +15,7 @@ const Nav = styled.nav`
   padding: 10px 18px;
   min-height: 72px;
   z-index: 100;
+  view-transition-name: site-nav;
   background: rgba(255, 255, 255, 0.92);
   border-bottom: 1px solid rgba(15, 17, 20, 0.07);
   backdrop-filter: blur(12px);
@@ -113,11 +115,21 @@ const Overlay = styled.div`
   top: 72px;
   left: 0;
   right: 0;
-  height: ${(p) => (p.open ? "min(91vh, 440px)" : "0")};
+  height: ${(p) => (p.open ? "min(91vh, 480px)" : "0")};
   background: #101114;
   z-index: 99;
   transition: height 0.38s ${(p) => p.theme.ease.out};
   overflow: hidden;
+  /* Closed links must not be reachable by keyboard. */
+  visibility: ${(p) => (p.open ? "visible" : "hidden")};
+  .social {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 28px;
+    display: flex;
+    justify-content: center;
+  }
   @media (min-width: 769px) {
     display: none;
   }
@@ -127,7 +139,7 @@ const OverlayMenu = styled.ul`
   list-style: none;
   position: absolute;
   left: 50%;
-  top: 45%;
+  top: 41%;
   transform: translate(-50%, -50%);
   text-align: center;
   li {
@@ -159,39 +171,6 @@ const Actions = styled.div`
     display: flex;
     align-items: center;
     gap: 10px;
-  }
-`;
-
-const ActionLink = styled.a`
-  font-family: ${(p) => p.theme.fam.bold};
-  border-radius: 999px;
-  font-size: 13px;
-  line-height: 1;
-  padding: 11px 16px;
-  transition: transform 180ms ${(p) => p.theme.ease.out},
-    box-shadow 180ms ${(p) => p.theme.ease.out},
-    background 180ms ${(p) => p.theme.ease.out};
-  &:hover { transform: translateY(-1px); }
-`;
-
-const GhostAction = styled(ActionLink)`
-  color: #7c3aed;
-  border: 2px solid #9b8fd9;
-  background: #faf5ff;
-  &:hover {
-    background: #ede9fe;
-    border-color: #7c3aed;
-  }
-`;
-
-const PrimaryAction = styled(ActionLink)`
-  color: #fff;
-  border: none;
-  background: #ff6b6b;
-  box-shadow: 0 8px 22px rgba(255, 107, 107, 0.3);
-  &:hover {
-    background: #e85555;
-    box-shadow: 0 12px 28px rgba(255, 107, 107, 0.45);
   }
 `;
 
@@ -242,18 +221,13 @@ function Header() {
             </a>
           </li>
           <li>
-            <a href="/#about" className={sectionActive("about")}>
+            <NavLink className={navActive} to="/about">
               About
-            </a>
-          </li>
-          <li>
-            <a href="/#team" className={sectionActive("team")}>
-              Team
-            </a>
+            </NavLink>
           </li>
           <li>
             <NavLink className={navActive} to="/portfolio">
-              Portfolio
+              Our work
             </NavLink>
           </li>
           <li>
@@ -263,8 +237,7 @@ function Header() {
           </li>
         </Menu>
         <Actions>
-          <GhostAction href="/#services">Explore</GhostAction>
-          <PrimaryAction href="/#contact">Book a call</PrimaryAction>
+          <SocialLinks small />
         </Actions>
         <NavIcon
           type="button"
@@ -285,18 +258,13 @@ function Header() {
             </a>
           </li>
           <li onClick={close}>
-            <a href="/#about" className={sectionActive("about")}>
+            <NavLink className={navActive} to="/about">
               About
-            </a>
-          </li>
-          <li onClick={close}>
-            <a href="/#team" className={sectionActive("team")}>
-              Team
-            </a>
+            </NavLink>
           </li>
           <li onClick={close}>
             <NavLink className={navActive} to="/portfolio" onClick={close}>
-              Portfolio
+              Our work
             </NavLink>
           </li>
           <li onClick={close}>
@@ -305,6 +273,9 @@ function Header() {
             </a>
           </li>
         </OverlayMenu>
+        <div className="social">
+          <SocialLinks />
+        </div>
       </Overlay>
     </>
   );

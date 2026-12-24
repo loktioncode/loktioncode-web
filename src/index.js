@@ -11,6 +11,7 @@ import './fonts/Baloo2-ExtraBold.ttf';
 import './fonts/Baloo2-Medium.ttf';
 import './fonts/Baloo2-Regular.ttf';
 import './fonts/Baloo2-SemiBold.ttf';
+import "@fontsource/pixelify-sans/700.css";
 import "./index.css";
 
 const root = ReactDOM.createRoot(document.getElementById("root"));

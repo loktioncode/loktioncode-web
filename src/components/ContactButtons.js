@@ -58,7 +58,7 @@ function ContactButtons({ className, tight }) {
     <Row className={className} $tight={tight}>
       <Tel href={`tel:${CONTACT.phoneTel}`}>
         <FiPhone aria-hidden />
-        Call {CONTACT.phoneDisplay}
+        Call us
       </Tel>
       <Mail href={mailtoHref()}>
         <FiMail aria-hidden />

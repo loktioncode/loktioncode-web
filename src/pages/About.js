@@ -177,7 +177,7 @@ function About() {
             Big ideas, <span>built block by block.</span>
           </h1>
           <p>
-            Since {COMPANY.founded}, LOXIONCODE has been turning ideas into
+            Since {COMPANY.founded}, we have been turning ideas into
             software and connected devices. We write the code, design the
             electronics and shape the product people hold in their hands.
           </p>

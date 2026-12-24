@@ -162,8 +162,8 @@ function Banner() {
             label="We build software and the devices it runs on. We build games too."
           />
           <p>
-            LOXIONCODE is a software engineering and IoT studio. We make the app,
-            the device and everything that connects them.
+            We are a software engineering and IoT studio. We make the app, the
+            device and everything that connects them.
             {reduced && " And we build games too."}
           </p>
           <div className="actions">

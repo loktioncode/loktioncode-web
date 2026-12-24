@@ -73,7 +73,7 @@ function Every() {
       <div className="inner">
         <Heading>Built for systems  not slides.</Heading>
         <Paragraph>
-          Loktion Code helps teams ship integrated products: the board, the
+          We help teams ship integrated products: the board, the
           firmware, the cloud, and the models that tie them together. We work
           where constraints are real  power budgets, radio links, dust, and
           deadlines.

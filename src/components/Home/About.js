@@ -71,7 +71,7 @@ function About() {
         ))}
       </p>
       <p className="lead">
-        LOXIONCODE is led by Elisha Bere, a software and IoT engineer who takes
+        We are led by Elisha Bere, a software and IoT engineer who takes
         products from first idea to finished device. Elisha leads every build
         across the app, the electronics and the 3D-designed case, so you deal
         with one team from prototype to launch.

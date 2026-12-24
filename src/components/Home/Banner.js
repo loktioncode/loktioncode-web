@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import HeroScene, { HeroHills } from "./HeroScene";
 import BlockHeadline from "./BlockHeadline";
@@ -70,6 +70,11 @@ const Wrapper = styled.section`
     gap: 10px;
     margin-top: 20px;
   }
+  @media (max-width: 767px) {
+    .intro { text-align: center; }
+    p { margin-left: auto; margin-right: auto; }
+    .actions { justify-content: center; }
+  }
 `;
 
 const Action = styled.a`
@@ -97,27 +102,57 @@ const HEADLINES = [
 
 /* After the first line, these include about 8s of crumbling and rebuilding. */
 const FIRST_MS = 8000;
+const FIRST_PHONE_MS = 3500; // phone visitors scroll on sooner
 const MAIN_MS = 19000;
 const GAMES_MS = 17000;
+const CHANGE_MS = 8500; // never start a change while the last one is running
 const ROUNDS = 4; // then the main line stays put
 
-/** True while the games line is showing. */
-function useGamesLine(off) {
+const firstWait = () =>
+  window.matchMedia("(max-width: 767px)").matches ? FIRST_PHONE_MS : FIRST_MS;
+
+/** True while the games line is showing. Waits while the hero is out of view. */
+function useGamesLine(off, heroRef) {
   const [turn, setTurn] = useState(0);
+  const [visible, setVisible] = useState(true);
+  const turnedAt = useRef(-Infinity);
+  const wasAway = useRef(false);
   const games = !off && turn % 2 === 1;
+
+  useEffect(() => {
+    const seen = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting));
+    seen.observe(heroRef.current);
+    return () => seen.disconnect();
+  }, [heroRef]);
+
   useEffect(() => {
     if (off || turn >= ROUNDS * 2) return undefined;
-    const timer = setTimeout(() => setTurn(turn + 1), games ? GAMES_MS : turn === 0 ? FIRST_MS : MAIN_MS);
+    if (!visible) {
+      wasAway.current = true;
+      return undefined;
+    }
+    let wait = games ? GAMES_MS : MAIN_MS;
+    if (turn === 0) wait = firstWait();
+    else if (wasAway.current) {
+      /* Back in view: change soon, so the visitor sees it. */
+      wait = Math.max(firstWait(), CHANGE_MS - (performance.now() - turnedAt.current));
+    }
+    const timer = setTimeout(() => {
+      wasAway.current = false;
+      turnedAt.current = performance.now();
+      setTurn(turn + 1);
+    }, wait);
     return () => clearTimeout(timer);
-  }, [off, turn, games]);
+  }, [off, turn, games, visible]);
   return games;
 }
 
 function Banner() {
   const reduced = useReducedMotion();
-  const games = useGamesLine(reduced);
+  const heroRef = useRef(null);
+  const games = useGamesLine(reduced, heroRef);
   return (
-    <Wrapper id="hero">
+    <Wrapper id="hero" ref={heroRef}>
       <HeroHills />
       <div className="intro">
         <div>

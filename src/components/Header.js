@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import styled from "styled-components";
 import Logo from "./Logo";
@@ -16,10 +16,8 @@ const Nav = styled.nav`
   min-height: 72px;
   z-index: 100;
   view-transition-name: site-nav;
-  background: rgba(255, 255, 255, 0.92);
+  background: #fff;
   border-bottom: 1px solid rgba(15, 17, 20, 0.07);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -75,10 +73,10 @@ const Menu = styled.ul`
         font-size: 16px;
       }
     }
-    &:nth-child(1) a { color: #ff6b6b; }
-    &:nth-child(2) a { color: #ff9f1c; }
-    &:nth-child(3) a { color: #4ecdc4; }
-    &:nth-child(4) a { color: #9b8fd9; }
+    &:nth-child(1) a { color: #c93f3f; }
+    &:nth-child(2) a { color: #a84f00; }
+    &:nth-child(3) a { color: #0f766e; }
+    &:nth-child(4) a { color: #6552b5; }
     &:nth-child(5) a { color: #d9468f; }
   }
   @media (max-width: 768px) {
@@ -90,7 +88,7 @@ const NavIcon = styled.button`
   background: none;
   cursor: pointer;
   border: none;
-  outline: none;
+  border-radius: 10px;
   padding: 8px;
   @media (min-width: 769px) {
     display: none;
@@ -178,6 +176,28 @@ const OverlayMenu = styled.ul`
   }
 `;
 
+/* The first stop for keyboard and screen reader users. Hidden until focused. */
+const SkipLink = styled.a`
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 101;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: ${(p) => p.theme.color.ink};
+  color: #fff;
+  font-family: ${(p) => p.theme.fam.bold};
+  &:not(:focus) { transform: translateY(-200%); }
+`;
+const skipToContent = (e) => {
+  e.preventDefault();
+  const main = document.querySelector("main");
+  if (!main) return;
+  main.tabIndex = -1;
+  main.focus({ preventScroll: true });
+  main.scrollIntoView();
+};
+
 const MENU = [
   { name: "Services", kind: "Software and smart devices", c: "#ff9d9d", href: "/#services" },
   { name: "About", kind: "Who we are and how we work", c: "#ffd23f", to: "/about" },
@@ -223,14 +243,33 @@ function Header({ page }) {
   const activeSection = useScrollSpy(page);
   const isHome = location.pathname === "/";
   const close = () => toggleNav(false);
+  const menuButton = useRef(null);
+  /* From another page, the page change already starts at the top. */
+  const goToHero = () => {
+    close();
+    if (isHome) window.scrollTo({ top: 0 });
+  };
+
+  /* Escape closes the phone menu and returns to its button. */
+  useEffect(() => {
+    if (!toggle) return undefined;
+    const onKey = (e) => {
+      if (e.key !== "Escape") return;
+      toggleNav(false);
+      menuButton.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [toggle]);
 
   const sectionActive = (id) =>
     isHome && activeSection === id ? "active" : undefined;
 
   return (
     <>
-      <Nav>
-        <Link to="/" className="logo-link" aria-label="LOXIONCODE home">
+      <SkipLink href="#top" onClick={skipToContent}>Skip to content</SkipLink>
+      <Nav aria-label="Main">
+        <Link to="/" className="logo-link" aria-label="LOXIONCODE home" onClick={goToHero}>
           <Logo width={220} />
         </Link>
         
@@ -260,6 +299,7 @@ function Header({ page }) {
           <SocialLinks small />
         </Actions>
         <NavIcon
+          ref={menuButton}
           type="button"
           aria-label={toggle ? "Close menu" : "Open menu"}
           aria-expanded={toggle}

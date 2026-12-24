@@ -293,12 +293,15 @@ function BlockHeadline({ lines, active, label }) {
         ctx.fillRect(-half, -half, size, size);
       };
 
-      /* Pieces are placed on the screen, and stay with the page if it scrolls. */
+      /* A piece moves with the page until it breaks off; then it falls down the screen. */
       const screenW = window.innerWidth;
       const screenH = window.innerHeight + 120; // phone browser bars may slide away
       const scrolled = window.scrollY;
-      dust.width = screenW * ratio;
-      dust.height = screenH * ratio;
+      /* Covers the whole screen, so on wide ones it is drawn at a lower resolution. */
+      const dustRatio = screenW < 992 ? Math.min(ratio, 1.5) : 1;
+      const shardSide = (side * dustRatio) / ratio;
+      dust.width = screenW * dustRatio;
+      dust.height = screenH * dustRatio;
       dust.style.width = `${screenW}px`;
       dust.style.height = `${screenH}px`;
 
@@ -307,7 +310,7 @@ function BlockHeadline({ lines, active, label }) {
         dustCtx.setTransform(1, 0, 0, 1, 0, 0);
         dustCtx.clearRect(0, 0, dust.width, dust.height);
         const left = origin.x;
-        const top = origin.y + scrolled - window.scrollY;
+        const pageTop = origin.y + scrolled - window.scrollY;
         let falling = false;
         shards.forEach((s) => {
           if (s.gone) return;
@@ -316,14 +319,21 @@ function BlockHeadline({ lines, active, label }) {
           if (age < 0) return;
           const crack = Math.min(1, age / LOOSEN_MS);
           const t = Math.max(0, age - LOOSEN_MS);
+          if (t && s.from === undefined) s.from = pageTop;
+          const top = t ? s.from : pageTop;
+          /* Broke off out of sight, above the screen: nothing to see. */
+          if (t && top + s.y < -shardSize) {
+            s.gone = true;
+            return;
+          }
           let inAir = false;
           const y = top + s.y + s.crackY * crack + fallen(t, s.top, 1800);
           if (y < screenH + shardSize) {
             inAir = true;
             const x = left + s.x + s.crackX * crack + drifted(t, s.vx, 1800);
-            dustCtx.setTransform(1, 0, 0, 1, x * ratio, y * ratio);
+            dustCtx.setTransform(1, 0, 0, 1, x * dustRatio, y * dustRatio);
             dustCtx.rotate(s.spin * (crack * 60 + t));
-            dustCtx.drawImage(sheet, s.sx, s.sy, side, side, -side / 2, -side / 2, side, side);
+            dustCtx.drawImage(sheet, s.sx, s.sy, side, side, -shardSide / 2, -shardSide / 2, shardSide, shardSide);
           }
           s.crumbs.forEach((c) => {
             const cy = top + s.y + c.y + drifted(t, c.vy, 500) + fallen(t, c.top, 1100);
@@ -331,7 +341,7 @@ function BlockHeadline({ lines, active, label }) {
             inAir = true;
             if (!t) return;
             const sway = c.sway * Math.sin(t * c.pace) * Math.min(1, t / 900);
-            dustCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            dustCtx.setTransform(dustRatio, 0, 0, dustRatio, 0, 0);
             dustCtx.fillStyle = c.color;
             dustCtx.fillRect(left + s.x + c.x + drifted(t, c.vx, 900) + sway, cy, c.size, c.size);
           });

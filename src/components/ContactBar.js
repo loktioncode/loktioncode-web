@@ -15,10 +15,8 @@ const Bar = styled.div`
   padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
   display: flex;
   gap: 10px;
-  background: rgba(255, 255, 255, 0.94);
+  background: #fff;
   border-top: 1px solid rgba(15, 17, 20, 0.07);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   @media (min-width: 769px) {
     display: none;
   }

@@ -18,9 +18,33 @@
     <meta name="twitter:description" content="Software engineering and IoT, from prototype to production.">
 
     <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    <style>
+      /* First paint, until the app takes over: see src/components/PageTransition.js */
+      body { background: #fff8f0; }
+      .opening { position: fixed; inset: 72px 0 0; overflow: hidden; }
+      .opening span {
+        position: absolute;
+        top: -28px;
+        bottom: -28px;
+        width: calc(20% + 1px);
+        border-radius: 28px;
+        animation: opening-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      @keyframes opening-rise { from { transform: translateY(100%); } to { transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .opening { display: none; } }
+    </style>
+    <noscript><style>.opening { display: none; }</style></noscript>
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <div id="root">
+      <div class="opening" aria-hidden="true">
+        <span style="left: 0%; background: #ff6b6b; animation-delay: 0ms"></span>
+        <span style="left: 20%; background: #ffd23f; animation-delay: 110ms"></span>
+        <span style="left: 40%; background: #4ecdc4; animation-delay: 220ms"></span>
+        <span style="left: 60%; background: #9b8fd9; animation-delay: 330ms"></span>
+        <span style="left: 80%; background: #d9468f; animation-delay: 440ms"></span>
+      </div>
+    </div>
   </body>
 </html>

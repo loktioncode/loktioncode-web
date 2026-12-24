@@ -1,11 +1,11 @@
 import * as THREE from "three";
-import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 
 const BASE = `${process.env.PUBLIC_URL}/models/camera-case`;
 const SPREAD = 38; // mm between parts when fully exploded
 const DEPTH = 46; // mm, outer face to outer face
 
-/* STLs are exported in assembled position. `move` is the exploded direction. */
+/* Made from the STLs by scripts/pack-models.mjs, at a fifth of their size.
+   STLs are exported in assembled position. `move` is the exploded direction. */
 export const PARTS = [
   { id: "road", file: "road", label: "Road shell", color: "#3b4a54", move: [0, 0, -1] },
   { id: "driver", file: "driver", label: "Driver shell", color: "#6f8796", move: [0, 0, 1] },
@@ -19,7 +19,7 @@ export const PARTS = [
 /** Adds a transparent canvas to `el`. Throws when WebGL is unavailable. */
 export function createStage(el) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 992 ? 2 : 1.5));
   el.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 1, 3000);
@@ -31,14 +31,33 @@ export function createStage(el) {
   return { renderer, scene, camera };
 }
 
-export async function loadCase() {
-  const loader = new STLLoader();
-  const files = [...new Set(PARTS.map((p) => p.file))];
-  const geometries = await Promise.all(files.map((f) => loader.loadAsync(`${BASE}/${f}.stl`)));
-  /* A missing file can come back as a web page, which loads as an empty part. */
-  if (!geometries.every((g) => g.attributes.position?.count)) {
+const loadPart = async (file) => {
+  const response = await fetch(`${BASE}/${file}.bin`);
+  const data = await response.arrayBuffer();
+  const head = new DataView(data);
+  const corners = head.getUint32(0, true);
+  const triangles = head.getUint32(4, true);
+  /* A missing file can come back as a web page. */
+  if (!response.ok || data.byteLength !== 24 + corners * 6 + triangles * 6) {
     throw new Error("Camera case model files are missing");
   }
+  const min = [8, 12, 16].map((at) => head.getFloat32(at, true));
+  const step = head.getFloat32(20, true);
+  const packed = new Uint16Array(data, 24, corners * 3);
+  const index = new Uint16Array(data, 24 + corners * 6, triangles * 3);
+  const position = new Float32Array(index.length * 3);
+  index.forEach((corner, i) => {
+    for (let a = 0; a < 3; a += 1) position[i * 3 + a] = packed[corner * 3 + a] * step + min[a];
+  });
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(position, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+};
+
+export async function loadCase() {
+  const files = [...new Set(PARTS.map((p) => p.file))];
+  const geometries = await Promise.all(files.map(loadPart));
   const model = new THREE.Group();
   PARTS.forEach((spec) => {
     const mesh = new THREE.Mesh(

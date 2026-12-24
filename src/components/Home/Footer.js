@@ -65,7 +65,7 @@ const Wrapper = styled.footer`
   }
 `;
 
-const SocialsHeading = styled.h3`
+const SocialsHeading = styled.h2`
   font-family: ${(p) => p.theme.fam.bold};
   font-size: 1rem;
   margin-bottom: 16px;

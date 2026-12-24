@@ -1,19 +1,15 @@
 import React from "react";
 import styled from "styled-components";
-import BlockPit, { PIT_MEDIA, PIT_ROOM } from "./BlockPit";
+import BlockPit, { PIT_ROOM } from "./BlockPit";
+import { BLOCK_PLAN } from "../../constants/blockPlan";
 import { useScrollProgress } from "../../hooks/scroll";
+import { usePauseOffscreen } from "../../hooks/offscreen";
 
 const Wrapper = styled.section`
   padding: clamp(48px, 7vh, 80px) 20px 16px;
   @media (min-width: 992px) {
     padding-left: 40px;
     padding-right: 40px;
-  }
-  /* The blocks land on top of the first panel. */
-  .head {
-    position: relative;
-    z-index: 0;
-    ${PIT_MEDIA} { padding-bottom: ${PIT_ROOM - 28}px; }
   }
   h2 {
     font-family: ${(p) => p.theme.fam.bold};
@@ -36,11 +32,15 @@ const Panel = styled.article`
   display: grid;
   gap: 28px;
   overflow: hidden;
+  /* Blocks land at the bottom of the card. */
+  position: relative;
+  z-index: 0;
+  padding-bottom: calc(${PIT_ROOM} + 12px);
   @media (min-width: 992px) {
     grid-template-columns: 1fr 1fr;
     align-items: center;
     gap: 48px;
-    padding: 48px 56px;
+    padding: 40px 56px calc(${PIT_ROOM} + 8px);
     min-height: min(72vh, 640px);
   }
   /* Panels stack like cards, only where a whole panel fits on screen. */
@@ -71,6 +71,7 @@ const Panel = styled.article`
     width: 100%;
     height: auto;
     max-height: 480px;
+    @media (min-width: 992px) { max-height: 430px; }
     overflow: visible;
   }
   .piece {
@@ -265,6 +266,7 @@ const services = [
     ],
     bg: "#0f766e",
     Art: SoftwareArt,
+    blocks: BLOCK_PLAN.software,
   },
   {
     heading: "IoT and connected devices",
@@ -277,13 +279,16 @@ const services = [
     ],
     bg: "#c93f3f",
     Art: DeviceArt,
+    blocks: BLOCK_PLAN.devices,
   },
 ];
 
-function Service({ heading, text, points, bg, Art, index }) {
+function Service({ heading, text, points, bg, Art, blocks, index }) {
   const ref = useScrollProgress({ mode: "enter", end: 0.85 });
+  usePauseOffscreen(ref);
   return (
     <Panel ref={ref} $bg={bg} $index={index}>
+      <BlockPit {...blocks} />
       <div>
         <h3>{heading}</h3>
         <p>{text}</p>
@@ -301,10 +306,7 @@ function Service({ heading, text, points, bg, Art, index }) {
 function Hip() {
   return (
     <Wrapper id="services">
-      <div className="head">
-        <BlockPit letters={[4, 5]} />
-        <h2>Software and smart devices, from one team.</h2>
-      </div>
+      <h2>Software and smart devices, from one team.</h2>
       {services.map((s, i) => (
         <Service key={s.heading} index={i} {...s} />
       ))}

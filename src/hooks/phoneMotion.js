@@ -5,6 +5,9 @@ let beta = 90;
 let asked = false;
 let heard = false; // this phone is already sharing its tilt
 
+/* Computers have nothing to shake: there, scrolling does it all. */
+const handheld = () => window.matchMedia("(pointer: coarse)").matches;
+
 const send = (event) => listeners.forEach((listener) => listener(event));
 const rad = (deg) => (deg * Math.PI) / 180;
 
@@ -41,6 +44,7 @@ const stop = () => {
 
 /** Calls listener({ gravity }) or listener({ shake }). Returns a function that stops it. */
 export function onPhoneMotion(listener) {
+  if (!handheld()) return () => {};
   if (!listeners.size) start();
   listeners.add(listener);
   return () => {
@@ -52,7 +56,7 @@ export function onPhoneMotion(listener) {
 /** iPhones stay silent until the visitor agrees. Call from a tap; asks once per visit. */
 export function askForMotion() {
   const ask = window.DeviceOrientationEvent?.requestPermission;
-  if (asked || heard || typeof ask !== "function") return;
+  if (asked || heard || !handheld() || typeof ask !== "function") return;
   asked = true;
   ask
     .call(window.DeviceOrientationEvent)

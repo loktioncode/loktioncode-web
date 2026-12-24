@@ -1,6 +1,7 @@
 import React from "react";
 import styled from "styled-components";
-import BlockPit, { PIT_MEDIA, PIT_ROOM } from "./BlockPit";
+import BlockPit, { PIT_ROOM } from "./BlockPit";
+import { BLOCK_PLAN } from "../../constants/blockPlan";
 import { Link } from "react-router-dom";
 
 const Wrapper = styled.section`
@@ -11,7 +12,7 @@ const Wrapper = styled.section`
     padding-left: 40px;
     padding-right: 40px;
   }
-  ${PIT_MEDIA} { padding-bottom: ${PIT_ROOM + 12}px; }
+  padding-bottom: calc(${PIT_ROOM} + 12px);
   h2 {
     font-family: ${(p) => p.theme.fam.bold};
     font-size: clamp(1.4rem, 2.4vw, 2rem);
@@ -60,7 +61,7 @@ const work = [
 function Work() {
   return (
     <Wrapper>
-      <BlockPit letters={[8, 9]} />
+      <BlockPit {...BLOCK_PLAN.work} />
       <h2>Our work</h2>
       <ul>
         {work.map((w) => (

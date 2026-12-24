@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import styled from "styled-components";
 import { useReducedMotion } from "../../hooks/scroll";
+import { usePauseOffscreen } from "../../hooks/offscreen";
 
 const INK = "#2e2640";
 
@@ -66,7 +67,7 @@ const Scene = styled.svg`
   @keyframes flow { to { stroke-dashoffset: -22; } }
 
   @media (prefers-reduced-motion: reduce) {
-    .bob, .fly, .prop, .type, .wave, .led, .wire { animation: none !important; }
+    .bob, .fly, .prop, .type, .wave, .led, .wire, .jump, .run { animation: none !important; }
   }
 `;
 
@@ -100,6 +101,7 @@ const Pin = ({ name, x, y }) => (
 function HeroScene({ game = false }) {
   const ref = useRef(null);
   const reduced = useReducedMotion();
+  usePauseOffscreen(ref);
 
   useEffect(() => {
     const el = ref.current;

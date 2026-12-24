@@ -50,7 +50,7 @@ const Tel = styled(Btn)`
 
 const Mail = styled(Btn)`
   background: ${(p) => p.theme.color.coral};
-  color: ${(p) => p.theme.color.white};
+  color: ${(p) => p.theme.color.ink};
 `;
 
 function ContactButtons({ className, tight }) {

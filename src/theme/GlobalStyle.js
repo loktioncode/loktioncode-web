@@ -45,6 +45,10 @@ body {
 html {
   scroll-behavior: smooth;
   --contact-bar: 0px;
+  --pit-block: 72px; /* the blocks that fall into sections (Home/BlockPit.js) */
+}
+@media (max-width: 679px) {
+  html { --pit-block: 54px; }
 }
 /* Phones: room for the fixed chat / email bar (see components/ContactBar.js) */
 @media (max-width: 768px) {
@@ -54,6 +58,15 @@ html {
 
 main {
   padding-top: 72px;
+}
+main:focus { outline: none; }
+:focus-visible {
+  outline: 3px solid ${(p) => p.theme.color.ink};
+  outline-offset: 2px;
+}
+/* Pictures out of view stand still (see hooks/offscreen.js) */
+[data-off] * {
+  animation-play-state: paused !important;
 }
 section[id] {
   scroll-margin-top: 80px;

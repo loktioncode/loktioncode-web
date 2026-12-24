@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { Link } from "react-router-dom";
 import * as THREE from "three";
 import BlockPit from "./BlockPit";
+import { BLOCK_PLAN } from "../../constants/blockPlan";
 import {
   createStage,
   disposeCase,
@@ -27,7 +28,7 @@ const FACTS = [
 ];
 
 const Track = styled.section`
-  height: ${(p) => (p.$still ? "auto" : "260vh")};
+  height: ${(p) => (p.$still ? "auto" : "210vh")};
   background: ${(p) => p.theme.color.yellow};
   .pin {
     position: ${(p) => (p.$still ? "relative" : "sticky")};
@@ -53,6 +54,12 @@ const Track = styled.section`
     z-index: 0;
     bottom: auto;
     height: var(--slot-end, 50%);
+    /* Wide screens: on the ground around the camera, clear of the words and facts. */
+    @media (min-width: 992px) {
+      left: 48%;
+      right: 20px;
+      height: 100%;
+    }
   }
   .steps {
     position: relative;
@@ -211,7 +218,7 @@ function CaseScroll() {
     mode: "pinned",
     onProgress: (p) => {
       progress.current = p;
-      setStep(p < 0.28 ? 0 : p < 0.68 ? 1 : 2);
+      setStep(p < 0.14 ? 0 : p < 0.62 ? 1 : 2);
       renderRef.current?.();
     },
   });
@@ -239,10 +246,10 @@ function CaseScroll() {
     const render = () => {
       if (!model) return;
       const p = reduced ? 0.5 : progress.current;
-      const amount = smooth(p, 0.12, 0.48) * (1 - smooth(p, 0.68, 0.96));
+      const amount = smooth(p, 0, 0.28) * (1 - smooth(p, 0.62, 0.92));
       poseCase(model, amount);
       model.position.copy(closed.center).lerp(open.center, amount).negate();
-      pivot.rotation.y = 0.6 + p * 1.1 + smooth(p, 0.66, 1) * 2.6;
+      pivot.rotation.y = 0.6 + p * 1.1 + smooth(p, 0.6, 1) * 2.6;
       const radius = THREE.MathUtils.lerp(closed.radius, open.radius, amount);
       const wide = el.clientWidth >= 992;
       camera.position
@@ -329,7 +336,7 @@ function CaseScroll() {
             </g>
           </g>
         </svg>
-        <BlockPit className="pit" letters={[1, 3]} apart />
+        <BlockPit className="pit" {...BLOCK_PLAN.recent} apart />
         <div className="stage" ref={stageRef} aria-hidden />
         {failed && <img className="poster" src="/images/camera-case-cutout.webp" alt="Dual camera case" />}
         <h2 className="section-name">Recent work</h2>

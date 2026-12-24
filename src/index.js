@@ -6,11 +6,6 @@ import { store } from "./store";
 import GlobalStyle from "./theme/GlobalStyle";
 import { ThemeProvider } from "styled-components";
 import theme from "./theme/theme";
-import './fonts/Baloo2-Bold.ttf';
-import './fonts/Baloo2-ExtraBold.ttf';
-import './fonts/Baloo2-Medium.ttf';
-import './fonts/Baloo2-Regular.ttf';
-import './fonts/Baloo2-SemiBold.ttf';
 import "@fontsource/pixelify-sans/700.css";
 import "./index.css";
 

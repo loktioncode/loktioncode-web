@@ -22,7 +22,7 @@ function Home() {
   return (
     <main id="top">
       <Banner />
-      <Suspense fallback={<div style={{ height: "260vh", background: "#ffd23f" }} />}>
+      <Suspense fallback={<div style={{ height: "210vh", background: "#ffd23f" }} />}>
         <CaseScroll />
       </Suspense>
       <Hip />

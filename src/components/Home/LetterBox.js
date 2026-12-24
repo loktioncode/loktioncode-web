@@ -12,7 +12,7 @@ const REST_MS = 2200; // how long thrown letters lie around before going home
 const HOME_MS = 800;
 const RELEASE_STEPS = 9; // phones: steps between one letter falling and the next
 const FONT_WAIT_MS = 1500;
-const STAYS = [0, 2]; // phones: L and X stay, the rest fall on as the visitor scrolls
+const STAYS = [0, 2]; // L and X stay, the rest fall on as the visitor scrolls
 const LEAVE_AT = 60; // px scrolled
 const RETURN_AT = 8;
 
@@ -82,7 +82,7 @@ function LetterBox() {
     let waiting = false;
     let gone = false;
     let stacked = false;
-    let away = false; // phones: the letters that do not stay have left the hero
+    let away = false; // the letters that do not stay have left the hero
 
     const paint = () => {
       items.forEach(({ el, body, w, h }) => {
@@ -223,7 +223,7 @@ function LetterBox() {
       goHome(HOME_MS + 4200);
     };
     const onScroll = () => {
-      if (!stacked || reduced) return;
+      if (reduced) return;
       if (!away && window.scrollY > LEAVE_AT) leave();
       else if (away && window.scrollY < RETURN_AT) comeBack();
     };
@@ -272,7 +272,7 @@ function LetterBox() {
         bodies.push(shelf);
         let x = (W - rowWidth(row) * scale) / 2;
         /* Where L and X stand once they are on their own. */
-        let pairX = (W - rowWidth(STAYS.map((n) => BLOCK_LETTERS[n])) * scale) / 2;
+        let pairX = stacked ? (W - rowWidth(STAYS.map((n) => BLOCK_LETTERS[n])) * scale) / 2 : x;
         row.forEach((letter) => {
           const w = letter.width * scale;
           const h = 100 * scale;
@@ -280,7 +280,8 @@ function LetterBox() {
           /* All start above the hero. Stacked rows fall one by one, lower row first. */
           const high = -box.offsetTop - h - (stacked ? 0 : index * h * 0.45);
           const y = drop ? high : rest;
-          const turn = r === 0 ? rows[rows.length - 1].length + index : index - rows[0].length;
+          const lower = stacked ? rows[1].length : 0;
+          const turn = r === 0 ? lower + index : index - rows[0].length;
           const release = drop && stacked ? turn * RELEASE_STEPS : 0;
           const options = {
             restitution: 0.25,
@@ -300,7 +301,7 @@ function LetterBox() {
           const stays = STAYS.includes(index);
           const pair = { x: pairX + w / 2, y: rest };
           if (stays) pairX += (letter.width + LETTER_GAP) * scale;
-          items.push({ el, body, w, h, high, release, turn, stays, pair, home: { x: x + w / 2, y: rest } });
+          items.push({ el, body, w, h, release, turn, stays, pair, home: { x: x + w / 2, y: rest } });
           x += (letter.width + LETTER_GAP) * scale;
           index += 1;
         });
@@ -388,32 +389,9 @@ function LetterBox() {
       build();
     });
     resize.observe(box);
-    /* Wide screens: out of sight, the letters go back up, ready to fall when the hero returns. */
-    const lift = () => {
-      clearTimeout(timer);
-      homing = null;
-      grab = null;
-      items.forEach(({ body, home, high }) => {
-        Sleeping.set(body, false);
-        Body.setPosition(body, { x: home.x, y: high });
-        Body.setVelocity(body, { x: 0, y: 0 });
-        Body.setAngle(body, 0);
-        Body.setAngularVelocity(body, 0);
-      });
-      paint();
-    };
-    let lifted = false;
     const seen = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible) {
-        wake();
-        if (lifted) goHome(4200);
-        lifted = false;
-      } else if (!stacked && !reduced && !waiting && items.length) {
-        stop();
-        lift();
-        lifted = true;
-      }
+      if (visible) wake();
     });
     seen.observe(box);
 

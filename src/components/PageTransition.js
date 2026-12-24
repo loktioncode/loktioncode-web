@@ -10,6 +10,16 @@ const STAGGER_MS = 45;
 const SWEEP_MS = MOVE_MS + STAGGER_MS * (COLORS.length - 1);
 const HOLD_MS = 100; // time for the new page to draw and find its place
 
+/* The site opens with a slower version, once per load. public/index.html starts the blocks
+   rising before the app has loaded; this takes over from wherever they are. */
+const OPENING = { rise: 700, riseStagger: 110, covered: 1800, move: 800, stagger: 120 };
+const OPENING_SWEEP_MS = OPENING.move + OPENING.stagger * (COLORS.length - 1);
+const SETTLE_MS = 500; // at least this long for the app to draw behind the blocks
+const openingTime = () => {
+  const block = document.querySelector(".opening span");
+  return Number(block?.getAnimations?.()[0]?.currentTime) || 0;
+};
+
 /* Sits under the fixed header, which stays put between pages. */
 const Cover = styled.div`
   position: fixed;
@@ -19,6 +29,8 @@ const Cover = styled.div`
   bottom: 0;
   z-index: 98;
   overflow: hidden;
+  /* Nothing of the page shows between the blocks while the site opens. */
+  background: ${(p) => (p.$opening && p.$phase === "cover" ? p.theme.color.paper : "none")};
   visibility: ${(p) => (p.$phase === "idle" ? "hidden" : "visible")};
   span {
     position: absolute;
@@ -30,7 +42,7 @@ const Cover = styled.div`
     transition: ${(p) =>
       p.$phase === "idle"
         ? "none"
-        : `transform ${MOVE_MS}ms ${p.$phase === "cover" ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.64, 0, 0.78, 0)"}`};
+        : `transform ${p.$opening ? OPENING.move : MOVE_MS}ms ${p.$phase === "cover" ? "cubic-bezier(0.22, 1, 0.36, 1)" : "cubic-bezier(0.64, 0, 0.78, 0)"}`};
   }
 `;
 
@@ -38,6 +50,7 @@ const historyKey = () => window.history.state?.key || "default";
 
 /**
  * Coloured blocks rise over the old page, the page changes behind them, then they lift away.
+ * The site opens the same way: covered at first, then the blocks lift.
  * Gives its children the location to draw, which trails the address bar until the screen is covered.
  */
 function PageTransition({ children }) {
@@ -46,7 +59,14 @@ function PageTransition({ children }) {
   const type = useNavigationType();
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(location);
-  const [phase, setPhase] = useState("idle");
+  const [phase, setPhase] = useState(() => {
+    if (reduced) return "idle";
+    /* The rise is an animation defined in public/index.html. */
+    setCovered(true);
+    return "cover";
+  });
+  const [opening, setOpening] = useState(!reduced);
+  const [elapsed] = useState(openingTime);
   const changing = location.pathname !== shown.pathname;
   const view = reduced || !changing ? location : shown;
 
@@ -74,17 +94,24 @@ function PageTransition({ children }) {
     const timer = setTimeout(() => {
       setCovered(false);
       setPhase("reveal");
-    }, HOLD_MS);
+    }, opening ? Math.max(SETTLE_MS, OPENING.covered - elapsed) : HOLD_MS);
     return () => clearTimeout(timer);
-  }, [changing, phase]);
+  }, [changing, phase, opening, elapsed]);
 
   useEffect(() => {
     if (phase !== "reveal") return undefined;
-    const timer = setTimeout(() => setPhase("idle"), SWEEP_MS);
+    const timer = setTimeout(() => {
+      setPhase("idle");
+      setOpening(false);
+    }, opening ? OPENING_SWEEP_MS : SWEEP_MS);
     return () => clearTimeout(timer);
-  }, [phase]);
+  }, [phase, opening]);
 
-  useEffect(() => () => setCovered(false), []);
+  useEffect(() => {
+    if (opening) setCovered(true);
+    return () => setCovered(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* A new page starts at its top, or where it was left when going back.
      Pages scroll to a #section themselves. Runs after the page's own effects. */
@@ -122,14 +149,17 @@ function PageTransition({ children }) {
   return (
     <>
       {children(view)}
-      <Cover $phase={phase} aria-hidden>
+      <Cover $phase={phase} $opening={opening} aria-hidden>
         {COLORS.map((color, i) => (
           <span
             key={color}
             style={{
               left: `${(i * 100) / COLORS.length}%`,
               background: color,
-              transitionDelay: `${i * STAGGER_MS}ms`,
+              transitionDelay: `${i * (opening ? OPENING.stagger : STAGGER_MS)}ms`,
+              ...(opening && phase === "cover" && {
+                animation: `opening-rise ${OPENING.rise}ms cubic-bezier(0.22, 1, 0.36, 1) ${i * OPENING.riseStagger - elapsed}ms both`,
+              }),
             }}
           />
         ))}

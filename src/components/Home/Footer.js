@@ -86,7 +86,9 @@ function Footer() {
         <p className="copy-lap">
           © {new Date().getFullYear()} {COMPANY.tradingName}, a trading name of{" "}
           {COMPANY.registeredName}
-          {COMPANY.registrationNumber && ` (Reg. ${COMPANY.registrationNumber})`}. All rights reserved.
+          {COMPANY.registrationNumber && ` (Reg. ${COMPANY.registrationNumber})`}.
+          <br />
+          All rights reserved.
         </p>
       </div>
 
@@ -98,7 +100,9 @@ function Footer() {
       <p className="copy-mob">
         © {new Date().getFullYear()} {COMPANY.tradingName}, a trading name of{" "}
           {COMPANY.registeredName}
-          {COMPANY.registrationNumber && ` (Reg. ${COMPANY.registrationNumber})`}. All rights reserved.
+          {COMPANY.registrationNumber && ` (Reg. ${COMPANY.registrationNumber})`}.
+          <br />
+          All rights reserved.
       </p>
     </Wrapper>
     </>

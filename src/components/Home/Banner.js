@@ -92,12 +92,10 @@ const HEADLINES = [
   </span>,
 ];
 
-const PIXEL_LINES = [1]; // the games line
-
-/* After the first line, these include about 4.7s of crumbling and rebuilding. */
-const FIRST_MS = 6000;
-const MAIN_MS = 11000;
-const GAMES_MS = 9000;
+/* After the first line, these include about 8s of crumbling and rebuilding. */
+const FIRST_MS = 8000;
+const MAIN_MS = 19000;
+const GAMES_MS = 17000;
 const ROUNDS = 4; // then the main line stays put
 
 /** True while the games line is showing. */
@@ -123,7 +121,7 @@ function Banner() {
           <BlockHeadline
             active={games ? 1 : 0}
             lines={HEADLINES}
-            pixel={PIXEL_LINES}
+           
             label="We build software and the devices it runs on. We build games too."
           />
           <p>
